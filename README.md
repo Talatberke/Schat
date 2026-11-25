@@ -1,7 +1,7 @@
 # 🔐 SecretChat
 
 Farklı şehirlerdeki / ağlardaki kullanıcıların **modemden port açmadan**, **VPN kurmadan**,
-uçtan uca şifreli (E2EE) sohbet etmesini sağlayan, koyu temalı masaüstü uygulaması.
+uçtan uca şifreli (E2EE) sohbet etmesini sağlayan masaüstü uygulaması.
 
 > Aktarıcı sunucular (broker) yalnızca **şifreli zarfları** taşır; mesaj içeriklerini
 > asla göremez. Kayıt kapalıyken mesajlar yalnızca RAM'de tutulur.
