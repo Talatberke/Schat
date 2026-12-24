@@ -271,7 +271,8 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - Ürün yönü, PySide6 geçişi ve gizlilik odaklı navigasyon kararları netleştirildi; ayrıntılı aktarım özeti `docs/chat-handoff.md` dosyasında.
 - Python 3.12.10 proje içine `.tools/python312` altında kuruldu; `.venv` oluşturuldu ve runtime/geliştirme paketleri yüklendi.
 - `feature/pyside6-desktop` dalı ve `3036f1a` başlangıç commit'i oluşturuldu.
-- `desktop/` altında PySide6 kabuğu oluşturuldu ve oda oluşturma/katılma, SAS onayı, mesaj gönderme/alma akışları çekirdeğe bağlandı.
+- `desktop/` altında PySide6 uygulaması oluşturuldu; oda oluşturma/katılma, SAS, metin/fotoğraf, düzenleme/silme ve katılımcı akışları çekirdeğe bağlandı.
+- Kök `main.py` artık PySide6 uygulamasını başlatıyor; Tkinter kaynakları geçiş referansı olarak duruyor.
 - Eski arayüzün kullanılmayan görsel önizlemeleri ve tema ekran görüntüsü araçları kaldırıldı.
 
 ### Şu anki durum
@@ -284,8 +285,8 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - [x] Python 3.12 tabanlı geliştirme ortamı ve PySide6 hazırlandı.
 - [ ] Mevcut test paketi başarıyla çalıştırıldı.
 - [x] Çekirdek/UI sınırı için Qt sinyalli oda uygulama servisi oluşturuldu.
-- [x] PySide6 navigasyon, oda oluşturma/katılma, SAS doğrulama ve metin sohbeti akışları bağlandı.
-- [ ] Görsel, düzenleme/silme, katılımcı listesi ve bağlantı yolu durumları bağlandı.
+- [x] PySide6 navigasyon, oda oluşturma/katılma, SAS doğrulama, metin/fotoğraf ve mesaj düzenleme/silme akışları bağlandı.
+- [x] Katılımcı listesi ve MQTT/TLS relay durumu gösteriliyor; P2P'nin etkin olmadığı açıkça belirtiliyor.
 
 ### Bu oturumdaki test/ortam bulguları
 
@@ -293,15 +294,17 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - PySide6 Essentials 6.12.1 ve kilitli runtime/dev paketleri kuruldu; `pip check` temiz.
 - Pencere başlatma kontrolünde 7 sayfa ve Qt sinyalli `SessionController` oluşturuldu.
 - Oda açma/katılma ve SAS onayları arka plan iş parçacıklarından yönetiliyor; sohbet kapanışında oda durdurulup geçici oturum görünümü temizleniyor.
+- Fotoğraf önizlemesi, kendi mesajını düzenleme/silme ve katılımcı callback'i yeni arayüzde mevcut.
+- Kök `main.py` yeni PySide6 giriş noktası oldu.
 - Geçişte kullanılmayan `_repro_chat` görüntüleri/scripti, eski tema önizlemeleri, `THEME.md`, `docs/theme_*.png`, `tools/shot_theme.py` ve `tools/smoke_theme.py` kaldırıldı.
 - Test paketi henüz çalıştırılmadı.
 - Statik taramada Tkinter bağımlılığı `ui.py`, `components.py`, `emoji_picker.py` içinde bulundu. `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py` ve `storage.py` dosyalarında doğrudan Tkinter importu bulunmadı.
 
 ### Sıradaki somut adım
 
-1. Görsel paylaşımı ile mesaj düzenleme/silme olaylarını PySide6 sohbet görünümüne bağla.
-2. Katılımcı ve gerçek P2P/relay bağlantı durumunu çekirdekten alıp doğru şekilde göster.
-3. Gerekli ekran akışları tamamlandıktan sonra eski Tkinter giriş noktası ve artık kullanılmayan modüller/testleri kaldır.
+1. Eski Tkinter UI modülleri ve onlara bağlı testlerin hâlâ gerekli olup olmadığını çıkar; yeni arayüzde kapsanmayan davranışları listele.
+2. Kullanılmayan Tkinter modüllerini ve yalnızca onlara ait test/araçları birlikte temizle.
+3. Yeni arayüz akışları için uygun test kapsamı oluştur.
 
 ### Oturum sonu kaydı şablonu
 

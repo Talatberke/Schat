@@ -20,11 +20,11 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - Kilitli çalışma zamanı paketleri, PySide6 Essentials 6.12.1 ve geliştirme/paketleme paketleri kuruldu.
 - `feature/pyside6-desktop` dalı ve `3036f1a` başlangıç commit'i hazır.
 - Statik incelemede Tkinter importları `secretchat/ui.py`, `components.py` ve `emoji_picker.py` içinde. `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py`, `storage.py` tarafında doğrudan Tkinter importu görünmüyor.
-- Oda katmanı `Host`/`Client` sınıflarıyla `start()`, `send_chat()`, `leave()` ve `stop()` sunuyor; `_Base` üzerinden mesaj, görsel, düzenleme/silme, katılımcı ve SAS callback'leri atanabiliyor. Ağ callback'leri arka plan iş parçacıklarından gelebileceği için PySide6 adaptörü bunları Qt signal'larına aktarmalı.
+- Oda katmanı `Host`/`Client` sınıflarıyla `start()`, `send_chat()`, `send_image()`, `send_edit()`, `send_delete()`, `leave()` ve `stop()` sunuyor; `_Base` üzerinden mesaj, görsel, düzenleme/silme, katılımcı ve SAS callback'leri atanabiliyor.
 - `Client.wait_joined()` bloklayıcı bekleme yapıyor; oda açma/katılma ve bekleme çağrıları UI iş parçacığında çalıştırılmamalı.
-- `desktop/main.py`, `desktop/windows/main_window.py` ve `desktop/services/session_controller.py` yedi ekranlı PySide6 arayüzünü, Host/Client oda akışlarını, SAS onayını, metin mesajlarını ve kapanış temizliğini içeriyor.
+- `main.py`, `desktop/main.py`, `desktop/windows/main_window.py` ve `desktop/services/session_controller.py` yedi ekranlı PySide6 uygulamasını, Host/Client oda akışlarını, SAS onayını, metin/fotoğraf, düzenleme/silme, katılımcı listesi ve kapanış temizliğini içeriyor.
 - Eski Tkinter görünümüne ait kullanılmayan önizleme resimleri ve tema görüntüleme araçları kaldırıldı. Eski arayüz kaynakları, testleri ve çekirdek özellik eşlemesi tamamlanana kadar geçiş referansı olarak duruyor.
 
 ## Sonraki adım
 
-Sıradaki adım, görsel paylaşımı, mesaj düzenleme/silme, katılımcı listesi ve gerçek bağlantı yolu bilgisini yeni sohbete bağlamak. Eski arayüz dosyaları bu özelliklerin eşlemesi tamamlanınca kaldırılabilir. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, yeni arayüzün kapsadığı eski Tkinter davranışlarını ve bunlara bağlı testleri ayırıp artık kullanılmayanları birlikte kaldırmak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.

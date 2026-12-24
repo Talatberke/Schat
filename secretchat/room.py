@@ -77,6 +77,7 @@ class _Base:
         self.on_edit: Optional[Callable[[str, str, str], None]] = None  # sender, msg_id, new_text
         self.on_delete: Optional[Callable[[str, str], None]] = None  # sender, msg_id
         self.on_peer_left: Optional[Callable[[str], None]] = None
+        self.on_members: Optional[Callable[[List[str]], None]] = None
         self.on_sas: Optional[Callable[[str], None]] = None
         self.members: Dict[str, Dict[str, Any]] = {}
         self._generation = 0
@@ -96,6 +97,13 @@ class _Base:
                 self.log_cb(text)
             except Exception:
                 pass
+
+    def _notify_members(self, names: List[str]) -> None:
+        if self.on_members:
+            try:
+                self.on_members(list(names))
+            except Exception as exc:
+                logger.debug("on_members callback hatası: %s", exc)
 
     # ----- tekrar / tazelik savunması
 
@@ -751,6 +759,7 @@ class Host(_Base):
         self._publish(messages.new_envelope(
             messages.MEMBERS, blob=crypto.b64e(blob),
             sid=crypto.b64e(self.id_pub), sig=crypto.b64e(sig)))
+        self._notify_members(names)
 
     def send_chat(self, text: str):
         """Kurucunun sohbet mesajını grup anahtarıyla yayınla.
@@ -1110,6 +1119,7 @@ class Client(_Base):
             except Exception:
                 continue
         self._member_pubs = new_pubs
+        self._notify_members(sorted(self.members.keys()))
 
     def _on_data(self, env: Dict[str, Any]) -> None:
         if self.room_key is None:

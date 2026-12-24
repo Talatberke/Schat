@@ -61,7 +61,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-### PySide6 masaüstü taslağı
+### PySide6 masaüstü uygulaması
 
 PySide6 arayüz geçişini çalıştırmak için:
 
@@ -69,7 +69,7 @@ PySide6 arayüz geçişini çalıştırmak için:
 .\.venv\Scripts\python.exe -m desktop.main
 ```
 
-Oda oluşturma/katılma, SAS doğrulama ve metin sohbeti yeni arayüze bağlandı. Görsel paylaşımı, mesaj düzenleme/silme ve bazı oturum durumları geçiş listesindedir.
+Oda oluşturma/katılma, SAS doğrulama, metin ve fotoğraf paylaşımı, mesaj düzenleme/silme ve katılımcı listesi yeni arayüze bağlandı. P2P taşıma yolu henüz etkin değildir; mevcut bağlantı MQTT/TLS relay kullanır.
 
 Gereksinim: Python 3.10+ (`requirements.txt` içinde `Pillow` da bulunur — fotoğraf önizlemeleri için)
 

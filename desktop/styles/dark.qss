@@ -36,6 +36,18 @@ QPlainTextEdit {
     color: #F2F0F7; background: #100F16; border: 1px solid #292632;
     border-radius: 8px; padding: 10px; selection-background-color: #8253B7;
 }
+#chatHistory {
+    color: #F2F0F7; background: #100F16; border: 1px solid #292632;
+    border-radius: 8px; padding: 6px;
+}
+#chatHistory::item { border: 0; background: transparent; }
+#messageRow { background: transparent; }
+#messageBubble, #messageBubbleMine { border-radius: 10px; }
+#messageBubble { background: #1C1A22; border: 1px solid #302D38; }
+#messageBubbleMine { background: #2A2037; border: 1px solid #443253; }
+#messageSender { color: #D4B8FF; font-size: 11px; font-weight: 650; }
+#messageText { color: #F2F0F7; font-size: 13px; }
+#messageImage { background: #100F16; border-radius: 6px; }
 QLineEdit:focus { border-color: #A875E0; }
 #roomCodeInput { font-size: 18px; font-weight: 700; letter-spacing: 4px; }
 #primaryButton, #secondaryButton { border-radius: 8px; padding: 10px 15px; font-weight: 650; }

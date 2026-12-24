@@ -7,6 +7,7 @@ from typing import Callable
 
 from PySide6.QtCore import QObject, Signal
 
+from secretchat import media
 from secretchat.room import Client, Host
 
 
@@ -15,8 +16,13 @@ class SessionController(QObject):
     session_started = Signal(str, bool)  # oda kodu, kurucu mu?
     session_stopped = Signal()
     sas_requested = Signal(str, str)  # rol, SAS bilgisi
-    message_received = Signal(str, str, bool)
-    message_sent = Signal(str)
+    members_changed = Signal(object)
+    message_received = Signal(str, str, bool, str)
+    image_received = Signal(str, str, str, str)
+    message_edited = Signal(str, str, str)
+    message_deleted = Signal(str, str)
+    message_send_finished = Signal(str, bool, str, str)  # text, success, id, sender
+    image_sent = Signal(str, str, str, str, str)  # id, sender, data, caption, format
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
@@ -54,9 +60,17 @@ class SessionController(QObject):
 
     def _wire_callbacks(self, room: Host | Client) -> None:
         room.status_cb = self.status_changed.emit
-        room.on_message = lambda sender, text, system, _msg_id="": self.message_received.emit(
-            sender, text, system
+        room.on_message = lambda sender, text, system, msg_id="": self.message_received.emit(
+            sender, text, system, msg_id
         )
+        room.on_image = lambda sender, image, caption, msg_id="": self.image_received.emit(
+            sender, image, caption, msg_id
+        )
+        room.on_edit = lambda sender, msg_id, text: self.message_edited.emit(
+            sender, msg_id, text
+        )
+        room.on_delete = lambda sender, msg_id: self.message_deleted.emit(sender, msg_id)
+        room.on_members = lambda names: self.members_changed.emit(list(names))
         room.on_sas = lambda value: self.sas_requested.emit(
             "host" if isinstance(room, Host) else "client", value
         )
@@ -69,6 +83,7 @@ class SessionController(QObject):
 
     def _start_host(self, room: Host) -> None:
         if room.start():
+            self.members_changed.emit([room.nickname])
             self.session_started.emit(room.room_code, True)
         else:
             self._clear(room)
@@ -135,9 +150,60 @@ class SessionController(QObject):
             sent = room.send_chat(text)
         except Exception as exc:
             self.status_changed.emit(f"Mesaj gönderilemedi: {exc}")
+            self.message_send_finished.emit(text, False, "", room.nickname)
             return
         if sent:
-            self.message_sent.emit(text)
+            self.message_send_finished.emit(text, True, str(sent), room.nickname)
+        else:
+            self.message_send_finished.emit(text, False, "", room.nickname)
+
+    def send_image(self, path: str, caption: str) -> None:
+        room = self.room
+        if room is None:
+            return
+        self._run("schat-send-image", lambda: self._send_image(room, path, caption))
+
+    def _send_image(self, room: Host | Client, path: str, caption: str) -> None:
+        try:
+            prepared = media.prepare_image(path, caption=caption)
+            sent = room.send_image(
+                prepared["b64"], prepared["caption"], prepared["w"], prepared["h"]
+            )
+        except Exception as exc:
+            self.status_changed.emit(f"Fotoğraf gönderilemedi: {exc}")
+            return
+        if sent:
+            self.image_sent.emit(
+                str(sent), room.nickname, prepared["b64"], prepared["caption"], prepared["fmt"]
+            )
+
+    def edit_message(self, msg_id: str, text: str) -> None:
+        room = self.room
+        if room is not None:
+            self._run("schat-edit-message", lambda: self._edit_message(room, msg_id, text))
+
+    def _edit_message(self, room: Host | Client, msg_id: str, text: str) -> None:
+        try:
+            if room.send_edit(msg_id, text):
+                self.message_edited.emit(room.nickname, msg_id, text)
+            else:
+                self.status_changed.emit("Mesaj düzenlemesi gönderilemedi.")
+        except Exception as exc:
+            self.status_changed.emit(f"Mesaj düzenlenemedi: {exc}")
+
+    def delete_message(self, msg_id: str) -> None:
+        room = self.room
+        if room is not None:
+            self._run("schat-delete-message", lambda: self._delete_message(room, msg_id))
+
+    def _delete_message(self, room: Host | Client, msg_id: str) -> None:
+        try:
+            if room.send_delete(msg_id):
+                self.message_deleted.emit(room.nickname, msg_id)
+            else:
+                self.status_changed.emit("Mesaj silme isteği gönderilemedi.")
+        except Exception as exc:
+            self.status_changed.emit(f"Mesaj silinemedi: {exc}")
 
     def leave_room(self) -> None:
         room = self.room

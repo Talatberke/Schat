@@ -2,17 +2,23 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
+    QFileDialog,
     QFrame,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMenu,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
@@ -20,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from desktop.services.session_controller import SessionController
+from secretchat import media
 
 
 NAV_ITEMS = (
@@ -41,8 +48,13 @@ class MainWindow(QMainWindow):
         self.session_controller.session_started.connect(self._on_session_started)
         self.session_controller.session_stopped.connect(self._on_session_stopped)
         self.session_controller.sas_requested.connect(self._on_sas_requested)
+        self.session_controller.members_changed.connect(self._on_members_changed)
         self.session_controller.message_received.connect(self._on_message_received)
-        self.session_controller.message_sent.connect(self._on_message_sent)
+        self.session_controller.image_received.connect(self._on_image_received)
+        self.session_controller.message_edited.connect(self._on_message_edited)
+        self.session_controller.message_deleted.connect(self._on_message_deleted)
+        self.session_controller.message_send_finished.connect(self._on_message_send_finished)
+        self.session_controller.image_sent.connect(self._on_image_sent)
         self.setWindowTitle("Schat — Private communication")
         self.resize(1180, 760)
         self.setMinimumSize(820, 560)
@@ -179,19 +191,32 @@ class MainWindow(QMainWindow):
             self.active_room_label.setObjectName("cardTitle")
             active_top.addWidget(self.active_room_label)
             active_top.addStretch(1)
+            self.edit_message_button = self._secondary_button("Düzenle", self._edit_selected_message)
+            self.delete_message_button = self._secondary_button("Sil", self._delete_selected_message)
+            self.edit_message_button.setEnabled(False)
+            self.delete_message_button.setEnabled(False)
+            active_top.addWidget(self.edit_message_button)
+            active_top.addWidget(self.delete_message_button)
+            active_top.addWidget(self._secondary_button("Fotoğraf", self._pick_and_send_image))
             active_top.addWidget(self._secondary_button("Oturumdan ayrıl", self.session_controller.leave_room))
             active_layout.addLayout(active_top)
-            self.chat_history = QPlainTextEdit()
+            self.members_label = QLabel("Katılımcılar: —")
+            self.members_label.setObjectName("mutedText")
+            active_layout.addWidget(self.members_label)
+            self.chat_history = QListWidget()
             self.chat_history.setObjectName("chatHistory")
-            self.chat_history.setReadOnly(True)
-            self.chat_history.setPlaceholderText("Mesajlar yalnızca bu oturum açıkken bellekte tutulur.")
+            self.chat_history.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
+            self.chat_history.setToolTip("Mesajlar yalnızca bu oturum açıkken bellekte tutulur.")
+            self.chat_history.currentItemChanged.connect(self._on_message_selection_changed)
+            self.message_records: dict[str, dict[str, object]] = {}
             active_layout.addWidget(self.chat_history, 1)
             composer = QHBoxLayout()
             self.message_input = QLineEdit()
             self.message_input.setPlaceholderText("Mesaj yaz…")
             self.message_input.returnPressed.connect(self._send_message)
             composer.addWidget(self.message_input, 1)
-            composer.addWidget(self._action_button("Gönder", self._send_message))
+            self.send_button = self._action_button("Gönder", self._send_message)
+            composer.addWidget(self.send_button)
             active_layout.addLayout(composer)
             self.session_views.addWidget(empty)
             self.session_views.addWidget(active)
@@ -287,9 +312,9 @@ class MainWindow(QMainWindow):
 
     def _send_message(self) -> None:
         text = self.message_input.text().strip()
-        if text:
+        if text and self.send_button.isEnabled():
+            self.send_button.setEnabled(False)
             self.session_controller.send_message(text)
-            self.message_input.clear()
 
     def _on_status_changed(self, text: str) -> None:
         self.statusBar().showMessage(text, 8000)
@@ -298,6 +323,7 @@ class MainWindow(QMainWindow):
         role = "Oda kurucusu" if is_host else "Katılımcı"
         self.active_room_label.setText(f"Oda  {room_code}  ·  {role}")
         self.chat_history.clear()
+        self.message_records.clear()
         self.session_views.setCurrentIndex(1)
         self._set_session_badge(f"●  {room_code}")
         self.security_detail.setText(
@@ -319,6 +345,8 @@ class MainWindow(QMainWindow):
     def _on_session_stopped(self) -> None:
         self.session_views.setCurrentIndex(0)
         self.chat_history.clear()
+        self.message_records.clear()
+        self.members_label.setText("Katılımcılar: —")
         self._set_session_badge("●  OTURUM YOK")
         self.security_detail.setText(
             "SAS doğrulaması tamamlanmadan Schat güvenli oturum kurulduğunu bildirmez."
@@ -349,12 +377,183 @@ class MainWindow(QMainWindow):
         else:
             self.session_controller.reject_sas(value)
 
-    def _on_message_received(self, sender: str, text: str, system: bool) -> None:
-        prefix = "Sistem" if system else sender
-        self.chat_history.appendPlainText(f"{prefix}: {text}")
+    def _add_message(
+        self,
+        sender: str,
+        text: str,
+        *,
+        msg_id: str = "",
+        mine: bool = False,
+        system: bool = False,
+        image_b64: str = "",
+        caption: str = "",
+    ) -> None:
+        identity = msg_id or uuid.uuid4().hex
+        record = {
+            "sender": sender,
+            "text": text,
+            "mine": mine,
+            "system": system,
+            "image_b64": image_b64,
+            "caption": caption,
+        }
+        self.message_records[identity] = record
+        item = QListWidgetItem()
+        item.setData(Qt.ItemDataRole.UserRole, identity)
+        item.setData(Qt.ItemDataRole.UserRole + 1, mine)
+        self.chat_history.addItem(item)
+        self._render_message(item, record)
+        self.chat_history.scrollToBottom()
 
-    def _on_message_sent(self, text: str) -> None:
-        self.chat_history.appendPlainText(f"Sen: {text}")
+    def _render_message(self, item: QListWidgetItem, record: dict[str, object]) -> None:
+        row = QWidget()
+        row.setObjectName("messageRow")
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(3, 2, 3, 2)
+        bubble = QFrame()
+        bubble.setObjectName("messageBubbleMine" if record["mine"] else "messageBubble")
+        bubble.setMaximumWidth(560)
+        layout = QVBoxLayout(bubble)
+        layout.setContentsMargins(12, 8, 12, 9)
+        layout.setSpacing(4)
+        who = "Sen" if record["mine"] else str(record["sender"])
+        meta = QLabel(who)
+        meta.setObjectName("messageSender")
+        layout.addWidget(meta)
+        image_b64 = str(record["image_b64"] or "")
+        if image_b64:
+            try:
+                image = media.make_thumbnail(image_b64, max_w=420, max_h=300)
+                raw = image.tobytes()
+                qimage = QImage(
+                    raw,
+                    image.width,
+                    image.height,
+                    image.width * 3,
+                    QImage.Format.Format_RGB888,
+                ).copy()
+                image_label = QLabel()
+                image_label.setPixmap(QPixmap.fromImage(qimage))
+                image_label.setObjectName("messageImage")
+                layout.addWidget(image_label)
+            except Exception:
+                body = QLabel("[Fotoğraf görüntülenemedi]")
+                body.setObjectName("messageText")
+                layout.addWidget(body)
+        body_text = str(record["caption"] or record["text"] or "")
+        if body_text:
+            body = QLabel(body_text)
+            body.setObjectName("messageText")
+            body.setWordWrap(True)
+            layout.addWidget(body)
+        if record["mine"]:
+            row_layout.addStretch(1)
+            row_layout.addWidget(bubble)
+        else:
+            row_layout.addWidget(bubble)
+            row_layout.addStretch(1)
+        self.chat_history.setItemWidget(item, row)
+        item.setSizeHint(row.sizeHint())
+
+    def _on_message_received(self, sender: str, text: str, system: bool, msg_id: str) -> None:
+        self._add_message(sender, text, msg_id=msg_id, system=system)
+
+    def _on_image_received(self, sender: str, image_b64: str, caption: str, msg_id: str) -> None:
+        self._add_message(sender, "", msg_id=msg_id, image_b64=image_b64, caption=caption)
+
+    def _on_message_send_finished(self, text: str, succeeded: bool, msg_id: str, sender: str) -> None:
+        self.send_button.setEnabled(True)
+        if succeeded:
+            self._add_message(sender, text, msg_id=msg_id, mine=True)
+            if self.message_input.text() == text:
+                self.message_input.clear()
+        else:
+            self.statusBar().showMessage("Mesaj gönderilemedi; metin taslakta bırakıldı.", 8000)
+
+    def _on_image_sent(self, msg_id: str, sender: str, image_b64: str, caption: str, _fmt: str) -> None:
+        self._add_message(sender, "", msg_id=msg_id, mine=True, image_b64=image_b64, caption=caption)
+        if self.message_input.text().strip() == caption:
+            self.message_input.clear()
+
+    def _on_message_edited(self, sender: str, msg_id: str, text: str) -> None:
+        record = self.message_records.get(msg_id)
+        if record is None or record["sender"] != sender:
+            return
+        record["text"] = text
+        record["image_b64"] = ""
+        record["caption"] = ""
+        item = self._find_message_item(msg_id)
+        if item is not None:
+            self._render_message(item, record)
+
+    def _on_message_deleted(self, sender: str, msg_id: str) -> None:
+        record = self.message_records.get(msg_id)
+        if record is None or record["sender"] != sender:
+            return
+        item = self._find_message_item(msg_id)
+        if item is not None:
+            self.chat_history.takeItem(self.chat_history.row(item))
+        self.message_records.pop(msg_id, None)
+        self._on_message_selection_changed(self.chat_history.currentItem(), None)
+
+    def _on_members_changed(self, names: list[str]) -> None:
+        self.members_label.setText("Katılımcılar: " + (", ".join(names) if names else "—"))
+
+    def _find_message_item(self, msg_id: str) -> QListWidgetItem | None:
+        for index in range(self.chat_history.count()):
+            item = self.chat_history.item(index)
+            if item.data(Qt.ItemDataRole.UserRole) == msg_id:
+                return item
+        return None
+
+    def _on_message_selection_changed(
+        self, current: QListWidgetItem | None, _previous: QListWidgetItem | None
+    ) -> None:
+        own_message = bool(
+            current is not None and current.data(Qt.ItemDataRole.UserRole + 1)
+        )
+        self.edit_message_button.setEnabled(own_message)
+        self.delete_message_button.setEnabled(own_message)
+
+    def _edit_selected_message(self) -> None:
+        item = self.chat_history.currentItem()
+        if item is None or not item.data(Qt.ItemDataRole.UserRole + 1):
+            return
+        msg_id = str(item.data(Qt.ItemDataRole.UserRole))
+        record = self.message_records.get(msg_id, {})
+        if record.get("image_b64"):
+            self.statusBar().showMessage("Fotoğraf mesajları düzenlenemez; açıklama için yeni mesaj gönderin.", 6000)
+            return
+        text, accepted = QInputDialog.getMultiLineText(
+            self, "Mesajı düzenle", "Yeni mesaj metni:", str(record.get("text", ""))
+        )
+        if accepted and text.strip():
+            self.session_controller.edit_message(msg_id, text.strip())
+
+    def _delete_selected_message(self) -> None:
+        item = self.chat_history.currentItem()
+        if item is None or not item.data(Qt.ItemDataRole.UserRole + 1):
+            return
+        msg_id = str(item.data(Qt.ItemDataRole.UserRole))
+        answer = QMessageBox.question(
+            self,
+            "Mesajı sil",
+            "Bu mesajı tüm katılımcılar için silmek istiyor musunuz?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.session_controller.delete_message(msg_id)
+
+    def _pick_and_send_image(self) -> None:
+        path, _selected_filter = QFileDialog.getOpenFileName(
+            self,
+            "Fotoğraf seç",
+            "",
+            "Görüntüler (*.png *.jpg *.jpeg *.gif *.webp *.bmp);;Tüm dosyalar (*.*)",
+        )
+        if path:
+            self.session_controller.send_image(path, self.message_input.text().strip())
 
     def _set_session_badge(self, text: str) -> None:
         for badge in self.session_badges:
