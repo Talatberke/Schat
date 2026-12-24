@@ -1,0 +1,1 @@
+"""Schat pencere bileşenleri."""

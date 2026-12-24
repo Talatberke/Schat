@@ -16,13 +16,14 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 
 - Proje kaynakları ve `plan.md` bu çalışma alanında mevcut.
 - Sohbetlerde önce PySide6 ortamını hazırlama, sonra çekirdek ile arayüz sınırını netleştirme kararlaştırılmış.
-- Bu ortamda Python 3.14.8 var; PySide6 kurulu değil, PyNaCl kurulu görünüyor.
-- `requirements-lock.txt` Python 3.12 hedefli. Önce uyumlu Python sürümü/bağımlılık ortamı çözülmeli.
-- Bu klasörde `.git` deposu görünmüyor; önceki sohbetin “Git deposu ve dal hazır” notu mevcut çalışma alanıyla uyuşmuyor.
+- Python 3.12.10 `.tools/python312` altına kuruldu; proje sanal ortamı `.venv` içinde.
+- Kilitli çalışma zamanı paketleri, PySide6 Essentials 6.12.1 ve geliştirme/paketleme paketleri kuruldu.
+- `feature/pyside6-desktop` dalı ve `3036f1a` başlangıç commit'i hazır.
 - Statik incelemede Tkinter importları `secretchat/ui.py`, `components.py` ve `emoji_picker.py` içinde. `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py`, `storage.py` tarafında doğrudan Tkinter importu görünmüyor.
 - Oda katmanı `Host`/`Client` sınıflarıyla `start()`, `send_chat()`, `leave()` ve `stop()` sunuyor; `_Base` üzerinden mesaj, görsel, düzenleme/silme, katılımcı ve SAS callback'leri atanabiliyor. Ağ callback'leri arka plan iş parçacıklarından gelebileceği için PySide6 adaptörü bunları Qt signal'larına aktarmalı.
 - `Client.wait_joined()` bloklayıcı bekleme yapıyor; oda açma/katılma ve bekleme çağrıları UI iş parçacığında çalıştırılmamalı.
+- `desktop/main.py` ve `desktop/windows/main_window.py` ilk gezilebilir PySide6 kabuğunu sağlıyor. Yedi navigasyon ekranı var; oda işlemleri henüz çekirdeğe bağlı değil ve arayüz bunu açıkça belirtiyor.
 
 ## Sonraki adım
 
-Python 3.12 uyumlu bir geliştirme ortamı ve PySide6 kullanılabilir hale geldikten sonra, çekirdeğin arayüzden bağımsız kalmasını koruyarak PySide6 giriş noktasını ve dar bir uygulama servisi sınırını tasarlamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, Host/Client yaşam döngüsünü ve ağ callback'lerini UI iş parçacığını bloke etmeden yöneten Qt uygulama servisini kurmak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.

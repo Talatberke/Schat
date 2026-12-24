@@ -1,0 +1,43 @@
+QWidget {
+    color: #F2F0F7;
+    background: #0D0C12;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+#sidebar { background: #111018; border-right: 1px solid #252230; }
+#brand { color: #F8F6FC; font-size: 29px; font-weight: 750; letter-spacing: 1px; }
+#eyebrow { color: #8B8798; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; }
+#sidebarDivider { background: #252230; max-height: 1px; margin: 17px 0 10px; }
+#navButton {
+    color: #AAA6B5; background: transparent; border: 0; border-radius: 9px;
+    text-align: left; padding: 11px 12px; font-size: 13px;
+}
+#navButton:hover { color: #F8F6FC; background: #1B1923; }
+#navButton:checked { color: #E9DFFF; background: #281B3C; font-weight: 650; }
+#privacyCard { background: #181520; border: 1px solid #30263E; border-radius: 11px; }
+#privacyTitle { color: #D4B8FF; font-size: 12px; font-weight: 650; }
+#mutedText, #pageIntro { color: #9691A2; }
+#mutedText { font-size: 13px; }
+#contentArea { background: #0D0C12; }
+#pageTitle { color: #F7F5FA; font-size: 27px; font-weight: 680; }
+#pageIntro { font-size: 14px; line-height: 1.5; }
+#sessionBadge {
+    color: #AAA4B4; background: #17151E; border: 1px solid #2B2834;
+    border-radius: 14px; padding: 7px 10px; font-size: 10px; font-weight: 700;
+}
+#contentCard { background: #15131B; border: 1px solid #292632; border-radius: 14px; }
+#cardTitle { color: #F1EEF6; font-size: 17px; font-weight: 650; }
+#fieldLabel { color: #B4AFBE; font-size: 12px; font-weight: 600; }
+QLineEdit {
+    color: #F2F0F7; background: #100F16; border: 1px solid #34303E;
+    border-radius: 8px; padding: 10px 12px; selection-background-color: #8253B7;
+}
+QLineEdit:focus { border-color: #A875E0; }
+#roomCodeInput { font-size: 18px; font-weight: 700; letter-spacing: 4px; }
+#primaryButton, #secondaryButton { border-radius: 8px; padding: 10px 15px; font-weight: 650; }
+#primaryButton { color: #160E20; background: #C69AF2; border: 1px solid #C69AF2; }
+#primaryButton:hover { background: #D4B3F5; }
+#secondaryButton { color: #D9C3F0; background: #211A2B; border: 1px solid #3A2D49; }
+#secondaryButton:hover { background: #2A2036; }
+#noticeText { color: #D4B8FF; font-size: 12px; padding-top: 4px; }
+QPushButton:focus, QLineEdit:focus { outline: none; }

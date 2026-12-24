@@ -269,7 +269,9 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 ### Son tamamlanan aşama
 
 - Ürün yönü, PySide6 geçişi ve gizlilik odaklı navigasyon kararları netleştirildi; ayrıntılı aktarım özeti `docs/chat-handoff.md` dosyasında.
-- Bu çalışma alanındaki kaynak yapısı ve UI/çekirdek import sınırı ilk kez tarandı.
+- Python 3.12.10 proje içine `.tools/python312` altında kuruldu; `.venv` oluşturuldu ve runtime/geliştirme paketleri yüklendi.
+- `feature/pyside6-desktop` dalı ve `3036f1a` başlangıç commit'i oluşturuldu.
+- Tkinter import etmeyen çekirdek sınırı tarandı; PySide6 için ilk gezilebilir 7 ekranlı kabuk `desktop/` altında oluşturuldu.
 
 ### Şu anki durum
 
@@ -278,23 +280,24 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - [x] Gizlilik odaklı, oturum temelli navigasyon kararı alındı.
 - [x] Son iki Schat sohbetindeki kararlar `docs/chat-handoff.md` içine aktarıldı.
 - [x] UI ile çekirdek arasındaki mevcut Tkinter import sınırı tarandı.
-- [ ] Python 3.12 tabanlı geliştirme ortamı ve PySide6 hazırlandı.
+- [x] Python 3.12 tabanlı geliştirme ortamı ve PySide6 hazırlandı.
 - [ ] Mevcut test paketi başarıyla çalıştırıldı.
-- [ ] Çekirdek/UI bağımlılık haritası çıkarıldı.
+- [ ] Çekirdek/UI bağımlılık haritası ve Qt uygulama servisi tamamlandı.
+- [x] PySide6 navigasyon kabuğu ve temel ekran iskeleti oluşturuldu.
 
 ### Bu oturumdaki test/ortam bulguları
 
-- Mevcut çalışma alanında Python 3.14.8 var; PySide6 kurulu değil, PyNaCl kurulu.
-- `requirements-lock.txt` Python 3.12 hedefli. Uyumlu Python 3.12 ortamı ve PySide6 henüz kurulmadı.
-- Bu çalışma alanında `.git` dizini bulunmuyor; önceki sohbetlerde tamamlandı denilen Git deposu ve dal burada doğrulanamıyor.
-- Bu turda test çalıştırılmadı.
+- Python 3.12.10 `.tools/python312` altına kuruldu; `.venv` Python 3.12 ile oluşturuldu.
+- PySide6 Essentials 6.12.1 ve kilitli runtime/dev paketleri kuruldu; `pip check` temiz.
+- Pencere başlatma kontrolünde 7 sayfa oluşturuldu ve ilk sayfa seçiliydi.
+- Test paketi henüz çalıştırılmadı.
 - Statik taramada Tkinter bağımlılığı `ui.py`, `components.py`, `emoji_picker.py` içinde bulundu. `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py` ve `storage.py` dosyalarında doğrudan Tkinter importu bulunmadı.
 
 ### Sıradaki somut adım
 
-1. Python 3.12 tabanlı ortamı ve PySide6 bağımlılığını hazırla.
-2. Çekirdek/UI bağımlılık haritasını tamamla ve UI'nın kullanacağı uygulama servisi sınırını belirle.
-3. Sonra PySide6 giriş noktasını ve ilk gezilebilir ekran iskeletini oluştur.
+1. Oda açma/katılma, callback aktarımı ve kapanış yaşam döngüsü için Qt uyumlu uygulama servisini tasarla ve uygula.
+2. Oda oluşturma/katılma ekranlarını gerçek Host/Client akışlarına bağla; ağ beklemelerini UI iş parçacığından çıkar.
+3. Güvenlik/bağlantı durumlarını yalnızca çekirdeğin gerçek callback verileriyle göster.
 
 ### Oturum sonu kaydı şablonu
 
