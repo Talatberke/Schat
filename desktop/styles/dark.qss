@@ -32,6 +32,10 @@ QLineEdit {
     color: #F2F0F7; background: #100F16; border: 1px solid #34303E;
     border-radius: 8px; padding: 10px 12px; selection-background-color: #8253B7;
 }
+QPlainTextEdit {
+    color: #F2F0F7; background: #100F16; border: 1px solid #292632;
+    border-radius: 8px; padding: 10px; selection-background-color: #8253B7;
+}
 QLineEdit:focus { border-color: #A875E0; }
 #roomCodeInput { font-size: 18px; font-weight: 700; letter-spacing: 4px; }
 #primaryButton, #secondaryButton { border-radius: 8px; padding: 10px 15px; font-weight: 650; }
@@ -39,5 +43,4 @@ QLineEdit:focus { border-color: #A875E0; }
 #primaryButton:hover { background: #D4B3F5; }
 #secondaryButton { color: #D9C3F0; background: #211A2B; border: 1px solid #3A2D49; }
 #secondaryButton:hover { background: #2A2036; }
-#noticeText { color: #D4B8FF; font-size: 12px; padding-top: 4px; }
 QPushButton:focus, QLineEdit:focus { outline: none; }

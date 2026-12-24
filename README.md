@@ -61,6 +61,16 @@ pip install -r requirements.txt
 python main.py
 ```
 
+### PySide6 masaüstü taslağı
+
+PySide6 arayüz geçişini çalıştırmak için:
+
+```powershell
+.\.venv\Scripts\python.exe -m desktop.main
+```
+
+Oda oluşturma/katılma, SAS doğrulama ve metin sohbeti yeni arayüze bağlandı. Görsel paylaşımı, mesaj düzenleme/silme ve bazı oturum durumları geçiş listesindedir.
+
 Gereksinim: Python 3.10+ (`requirements.txt` içinde `Pillow` da bulunur — fotoğraf önizlemeleri için)
 
 ## .exe / tek dosya derleme

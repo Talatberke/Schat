@@ -11,11 +11,15 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
+
+from desktop.services.session_controller import SessionController
 
 
 NAV_ITEMS = (
@@ -32,6 +36,13 @@ NAV_ITEMS = (
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
+        self.session_controller = SessionController(self)
+        self.session_controller.status_changed.connect(self._on_status_changed)
+        self.session_controller.session_started.connect(self._on_session_started)
+        self.session_controller.session_stopped.connect(self._on_session_stopped)
+        self.session_controller.sas_requested.connect(self._on_sas_requested)
+        self.session_controller.message_received.connect(self._on_message_received)
+        self.session_controller.message_sent.connect(self._on_message_sent)
         self.setWindowTitle("Schat — Private communication")
         self.resize(1180, 760)
         self.setMinimumSize(820, 560)
@@ -49,6 +60,7 @@ class MainWindow(QMainWindow):
         root_layout.addWidget(self.pages, 1)
         self.setCentralWidget(root)
         self._select_page(0)
+        self.statusBar().showMessage("Hazır · Hesap gerekmiyor")
 
     def _build_sidebar(self) -> QWidget:
         sidebar = QFrame()
@@ -109,6 +121,9 @@ class MainWindow(QMainWindow):
         session_badge = QLabel("●  OTURUM YOK")
         session_badge.setObjectName("sessionBadge")
         top.addWidget(session_badge, 0, Qt.AlignmentFlag.AlignTop)
+        if not hasattr(self, "session_badges"):
+            self.session_badges: list[QLabel] = []
+        self.session_badges.append(session_badge)
         layout.addLayout(top)
 
         descriptions = {
@@ -138,47 +153,88 @@ class MainWindow(QMainWindow):
 
     def _populate_card(self, page_id: str, layout: QVBoxLayout) -> None:
         if page_id == "sessions":
+            self.session_views = QStackedWidget()
+            empty = QWidget()
+            empty_layout = QVBoxLayout(empty)
+            empty_layout.setContentsMargins(0, 0, 0, 0)
             title = QLabel("Henüz aktif oturum yok")
             title.setObjectName("cardTitle")
             detail = QLabel("Bir oda oluştur veya davet koduyla katıl. Geçmiş sohbetler saklanmaz.")
             detail.setObjectName("mutedText")
             detail.setWordWrap(True)
-            layout.addWidget(title)
-            layout.addWidget(detail)
+            empty_layout.addWidget(title)
+            empty_layout.addWidget(detail)
             actions = QHBoxLayout()
             actions.addWidget(self._action_button("Yeni oda oluştur", lambda: self._select_page(1)))
             actions.addWidget(self._secondary_button("Odaya katıl", lambda: self._select_page(2)))
             actions.addStretch(1)
-            layout.addLayout(actions)
+            empty_layout.addLayout(actions)
+
+            active = QWidget()
+            active_layout = QVBoxLayout(active)
+            active_layout.setContentsMargins(0, 0, 0, 0)
+            active_layout.setSpacing(12)
+            active_top = QHBoxLayout()
+            self.active_room_label = QLabel("Oda")
+            self.active_room_label.setObjectName("cardTitle")
+            active_top.addWidget(self.active_room_label)
+            active_top.addStretch(1)
+            active_top.addWidget(self._secondary_button("Oturumdan ayrıl", self.session_controller.leave_room))
+            active_layout.addLayout(active_top)
+            self.chat_history = QPlainTextEdit()
+            self.chat_history.setObjectName("chatHistory")
+            self.chat_history.setReadOnly(True)
+            self.chat_history.setPlaceholderText("Mesajlar yalnızca bu oturum açıkken bellekte tutulur.")
+            active_layout.addWidget(self.chat_history, 1)
+            composer = QHBoxLayout()
+            self.message_input = QLineEdit()
+            self.message_input.setPlaceholderText("Mesaj yaz…")
+            self.message_input.returnPressed.connect(self._send_message)
+            composer.addWidget(self.message_input, 1)
+            composer.addWidget(self._action_button("Gönder", self._send_message))
+            active_layout.addLayout(composer)
+            self.session_views.addWidget(empty)
+            self.session_views.addWidget(active)
+            self.session_views.setCurrentIndex(0)
+            layout.addWidget(self.session_views, 1)
             return
 
         if page_id == "create":
             self._card_heading(layout, "Yeni oda")
             layout.addWidget(self._muted("Takma ad (isteğe bağlı)"))
-            layout.addWidget(self._line_edit("Örn. Berke"))
-            layout.addWidget(self._action_button("Odayı oluştur", lambda: self._show_notice(layout, "Oda servisi sonraki entegrasyon adımında bağlanacak.")))
+            self.create_nickname = self._line_edit("Örn. Berke")
+            layout.addWidget(self.create_nickname)
+            layout.addWidget(self._action_button("Odayı oluştur", self._create_room))
             return
 
         if page_id == "join":
             self._card_heading(layout, "Oda koduyla katıl")
             layout.addWidget(self._muted("Oda kodu"))
-            code = self._line_edit("5 karakterli kod", max_length=5)
-            code.setObjectName("roomCodeInput")
-            layout.addWidget(code)
+            self.join_code = self._line_edit("5 karakterli kod", max_length=5)
+            self.join_code.setObjectName("roomCodeInput")
+            layout.addWidget(self.join_code)
             layout.addWidget(self._muted("Takma ad (isteğe bağlı)"))
-            layout.addWidget(self._line_edit("Örn. Berke"))
-            layout.addWidget(self._action_button("Odaya katıl", lambda: self._show_notice(layout, "Oda servisi sonraki entegrasyon adımında bağlanacak.")))
+            self.join_nickname = self._line_edit("Örn. Berke")
+            layout.addWidget(self.join_nickname)
+            layout.addWidget(self._action_button("Odaya katıl", self._join_room))
             return
 
         info = {
             "security": ("Güvenlik durumu oturum açıldığında gösterilir", "SAS doğrulaması tamamlanmadan Schat güvenli oturum kurulduğunu bildirmez."),
-            "connection": ("Henüz bağlantı kurulmadı", "Bağlantı yolu ancak çekirdek gerçek durumu bildirdiğinde gösterilir."),
+            "connection": ("Henüz bağlantı kurulmadı", "Mevcut çekirdek mesaj trafiğini MQTT/TLS relay üzerinden taşır."),
             "settings": ("Görünüm", "Koyu tema etkin. Açık tema ve bildirim tercihleri sonraki adımda eklenecek."),
             "about": ("Schat Desktop", "Hesapsız kullanım · Geçici odalar · Açık kaynak\n\nArayüz geçişi geliştirme aşamasındadır."),
         }
         title, detail = info[page_id]
         self._card_heading(layout, title)
-        body = QLabel(detail)
+        if page_id == "security":
+            self.security_detail = QLabel(detail)
+            body = self.security_detail
+        elif page_id == "connection":
+            self.connection_detail = QLabel(detail)
+            body = self.connection_detail
+        else:
+            body = QLabel(detail)
         body.setObjectName("mutedText")
         body.setWordWrap(True)
         layout.addWidget(body)
@@ -221,11 +277,92 @@ class MainWindow(QMainWindow):
         button.clicked.connect(callback)
         return button
 
-    def _show_notice(self, layout: QVBoxLayout, text: str) -> None:
-        notice = QLabel(text)
-        notice.setObjectName("noticeText")
-        notice.setWordWrap(True)
-        layout.addWidget(notice)
+    def _create_room(self) -> None:
+        self.statusBar().showMessage("Oda oluşturuluyor…")
+        self.session_controller.create_room(self.create_nickname.text())
+
+    def _join_room(self) -> None:
+        self.statusBar().showMessage("Odaya bağlanılıyor…")
+        self.session_controller.join_room(self.join_code.text(), self.join_nickname.text())
+
+    def _send_message(self) -> None:
+        text = self.message_input.text().strip()
+        if text:
+            self.session_controller.send_message(text)
+            self.message_input.clear()
+
+    def _on_status_changed(self, text: str) -> None:
+        self.statusBar().showMessage(text, 8000)
+
+    def _on_session_started(self, room_code: str, is_host: bool) -> None:
+        role = "Oda kurucusu" if is_host else "Katılımcı"
+        self.active_room_label.setText(f"Oda  {room_code}  ·  {role}")
+        self.chat_history.clear()
+        self.session_views.setCurrentIndex(1)
+        self._set_session_badge(f"●  {room_code}")
+        self.security_detail.setText(
+            "Katılımcı güvenlik kodunu doğruladı. Mesaj içeriği uçtan uca şifrelenir."
+            if not is_host
+            else "Katılımcıların oda anahtarı almadan önce SAS kodunu doğrulaması gerekir."
+        )
+        self.connection_detail.setText(
+            "Relay · MQTT/TLS bağlantısı etkin. P2P taşıma yolu bu sürümde etkin değil."
+        )
+        self._select_page(0)
+        message = (
+            "Oda hazır · Davet kodunu güvenli kanaldan paylaşın."
+            if is_host
+            else "Güvenlik kodu doğrulandı · Oturum başladı."
+        )
+        self.statusBar().showMessage(message, 8000)
+
+    def _on_session_stopped(self) -> None:
+        self.session_views.setCurrentIndex(0)
+        self.chat_history.clear()
+        self._set_session_badge("●  OTURUM YOK")
+        self.security_detail.setText(
+            "SAS doğrulaması tamamlanmadan Schat güvenli oturum kurulduğunu bildirmez."
+        )
+        self.connection_detail.setText(
+            "Mevcut çekirdek mesaj trafiğini MQTT/TLS relay üzerinden taşır."
+        )
+        self.statusBar().showMessage("Oturum kapandı; geçici mesaj görünümü temizlendi.", 8000)
+
+    def _on_sas_requested(self, role: str, value: str) -> None:
+        if role == "host":
+            nickname, _, code = value.partition(": ")
+            title = "Katılımcıyı doğrula"
+            prompt = f"{nickname} ile bu güvenlik kodunu karşılaştırın:\n\n{code}\n\nKatılımcının odaya katılmasına izin verilsin mi?"
+        else:
+            title = "Güvenlik kodunu doğrula"
+            code = value.partition(": ")[2] or value
+            prompt = f"Karşı tarafla aynı kodu gördüğünüzü doğrulayın:\n\n{code}\n\nOnaylamadan oda anahtarı alınmayacak."
+        answer = QMessageBox.question(
+            self,
+            title,
+            prompt,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self.session_controller.approve_sas(value)
+        else:
+            self.session_controller.reject_sas(value)
+
+    def _on_message_received(self, sender: str, text: str, system: bool) -> None:
+        prefix = "Sistem" if system else sender
+        self.chat_history.appendPlainText(f"{prefix}: {text}")
+
+    def _on_message_sent(self, text: str) -> None:
+        self.chat_history.appendPlainText(f"Sen: {text}")
+
+    def _set_session_badge(self, text: str) -> None:
+        for badge in self.session_badges:
+            badge.setText(text)
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        self.session_controller.shutdown()
+        event.accept()
 
     def _select_page(self, index: int) -> None:
         self.pages.setCurrentIndex(index)
