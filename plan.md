@@ -310,14 +310,14 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - `tests/test_session_controller.py` eklendi: oda oluşturma/mesaj gönderme, tuzak oda kodunu bağlantıdan önce reddetme ve oturum kapanış temizliği kapsanıyor.
 - `SKIP_NET=1 .venv\\Scripts\\python.exe -m pytest -q` sonucu: 49 geçti, 2 ağ testi atlandı. PySide6 servis testleri tek başına da 3/3 geçti.
 - Windows geliştirme derlemesi ve teslim bilgileri `docs/windows-release.md` içine yazıldı; README bu nota yönlendiriyor ve var olmayan CI iddiası kaldırıldı.
-- Windows masaüstü duman kontrolünde konsollu tanılama derlemesi açıldı; gezinme ve tema düğmesi çalıştı. `--windowed` tek dosyalı exe çalışma ortamında görünür pencere vermedi, bu yüzden açılış doğrulaması açık kaldı; ayrıntı dağıtım notunda.
+- `dist/Schat.exe` Windows Dosya Gezgini'nden çift tıklanınca açıldı ve ana ekran göründü. Konsollu tanılama derlemesinde gezinme ve tema düğmesi de çalıştı.
 - Geçişte kullanılmayan `_repro_chat` görüntüleri/scripti, eski tema önizlemeleri, `THEME.md`, `docs/theme_*.png`, `tools/shot_theme.py` ve `tools/smoke_theme.py` kaldırıldı.
 - Test paketi henüz çalıştırılmadı.
 - Tkinter importları ve Tkinter'a özgü fotoğraf dönüştürücü yeni uygulamadan kaldırıldı.
 
 ### Sıradaki somut adım
 
-1. `dist/Schat.exe` dosyasını normal kullanıcı masaüstünden çift tıklayıp açılışını doğrula; pencere açılmazsa PyInstaller `--windowed` başlatmasını düzelt.
+1. Tek dosyalı exe içinde oda kur/katıl akışlarını ve temel sohbet kullanımını elle doğrula.
 
 ### Oturum sonu kaydı şablonu
 

@@ -28,4 +28,4 @@ Bu, dağıtım adımlarını ve temel akışları doğrulayan bir geliştirme de
 
 ## Masaüstü açılış kontrolü
 
-PyInstaller'ın konsollu tanılama derlemesi gerçek Windows masaüstünde açıldı; ana ekran, navigasyon ve tema değiştirme çalıştı. Aynı kaynakla üretilen `--windowed` tek dosyalı `dist/Schat.exe` bu çalışma ortamında görünür bir pencere göstermedi (komut satırından çıkış kodu 0 döndü). Bu nedenle dağıtılabilir GUI exe'nin açılış kontrolü tamamlanmış sayılmıyor; dosyayı normal kullanıcı masaüstünden çift tıklayarak doğrulamak gerekiyor.
+`dist/Schat.exe`, Windows Dosya Gezgini'nden çift tıklanınca görünür şekilde açıldı ve ana ekran görüntülendi. Daha önce komut satırından başlatma denemeleri pencereyi görünür kılmadı; Explorer kontrolü bu sonucu giderdi. Konsollu tanılama derlemesinde navigasyon ve tema değiştirme de kontrol edildi. Gerçek tek dosyalı GUI içinde oda akışlarının elle kontrolü ayrı bir adımdır.
