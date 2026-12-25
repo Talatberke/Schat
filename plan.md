@@ -304,15 +304,17 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - Kök `main.py` yeni PySide6 giriş noktası oldu.
 - Hata ayıklama smoke kontrolünde metin/fotoğraf satırları, düzenleme/silme sinyalleri ve katılımcı etiketi görüntülendi; `pip check` temiz.
 - PyInstaller 6.22.3 ile `dist/Schat.exe` oluşturuldu (49.2 MB); arşiv listesinde `desktop/styles/dark.qss` ve `light.qss` ikisi de bulundu.
+- Gerçek MQTT/TLS bağlantısında Host ve Client SAS değerleri eşleşti; iki yönde test mesajları iletildi.
+- Host'un kendi sistem mesajı relay yankısı üye olmayan gönderici gibi loglanıyordu; `secretchat/room.py` içinde bu yankı güvenli biçimde yok sayılacak şekilde düzeltildi ve canlı kontrol tekrar temiz geçti.
+- Düzeltmeden sonra Windows exe yeniden oluşturuldu (49,220,262 bayt); arşivde koyu ve açık tema QSS dosyaları doğrulandı.
 - Geçişte kullanılmayan `_repro_chat` görüntüleri/scripti, eski tema önizlemeleri, `THEME.md`, `docs/theme_*.png`, `tools/shot_theme.py` ve `tools/smoke_theme.py` kaldırıldı.
 - Test paketi henüz çalıştırılmadı.
 - Tkinter importları ve Tkinter'a özgü fotoğraf dönüştürücü yeni uygulamadan kaldırıldı.
 
 ### Sıradaki somut adım
 
-1. Yeni akışları iki ayrı gerçek uygulama örneği arasında doğrula.
-2. Test kapsamını yeni PySide6 arayüzüne göre güncelle ve kullanıcı onayıyla testleri çalıştır.
-3. Yayın notlarını ve Windows dağıtım adımlarını tamamla.
+1. Yeni PySide6 akışları için test kapsamını güncelle ve test paketini çalıştır.
+2. Yayın notlarını ve Windows dağıtım adımlarını tamamla.
 
 ### Oturum sonu kaydı şablonu
 

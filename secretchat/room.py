@@ -837,6 +837,12 @@ class Host(_Base):
         # Broker kendi mesajımızı geri yansıtır; yut.
         if payload.sender == self.nickname:
             return
+        if payload.sender == "sistem":
+            # Host's own relay echo was already emitted locally by _system().
+            # Any other signer claiming the reserved system nickname is spoofed.
+            if not crypto.constant_time_eq(sid, self.id_pub):
+                logger.warning("Sahte sistem mesajı — düşürüldü")
+            return
         # kimlik bağlama: gönderen kayıtlı bir üye olmalı
         # (üye olmayan sid / sahte zarf burada düşer)
         expected_nick = next((n for n, pub in self.member_pubs.items()

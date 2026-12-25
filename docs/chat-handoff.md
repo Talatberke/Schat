@@ -26,7 +26,9 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - Eski Tkinter UI modülleri, font/tema/yerleşim testleri ve Tkinter-only fotoğraf dönüştürücü kaldırıldı. Çekirdek, protokol, kripto, depolama ve honeypot testleri korundu.
 - Açık/koyu tema tercihi Windows ayar deposunda saklanıyor. Windows PyInstaller scripti iki QSS dosyasını da ekliyor.
 - `dist/Schat.exe` başarıyla üretildi; paket arşivinde koyu ve açık tema dosyaları doğrulandı.
+- Canlı MQTT/TLS kontrolünde Host/Client SAS eşleşmesi ve çift yönlü mesajlaşma doğrulandı. Host'un kendi sistem mesajının relay yankısı artık yanlış üye olmayan gönderici uyarısı üretmiyor.
+- Düzeltme sonrası Windows exe yeniden derlendi; `desktop/styles/dark.qss` ve `light.qss` arşiv içinde bulundu.
 
 ## Sonraki adım
 
-Sıradaki adım, iki ayrı uygulama örneği arasında ağ akışlarını doğrulamak; ardından PySide6 arayüzü için yeni test kapsamı ve yayın notlarını hazırlamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, PySide6 arayüzü için yeni test kapsamı hazırlayıp test paketini çalıştırmak; ardından yayın notlarını ve Windows dağıtım adımlarını tamamlamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
