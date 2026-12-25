@@ -28,4 +28,4 @@ Bu, dağıtım adımlarını ve temel akışları doğrulayan bir geliştirme de
 
 ## Masaüstü açılış kontrolü
 
-`dist/Schat.exe`, Windows Dosya Gezgini'nden çift tıklanınca görünür şekilde açıldı ve ana ekran görüntülendi. Daha önce komut satırından başlatma denemeleri pencereyi görünür kılmadı; Explorer kontrolü bu sonucu giderdi. Konsollu tanılama derlemesinde navigasyon ve tema değiştirme de kontrol edildi. Gerçek tek dosyalı GUI içinde oda akışlarının elle kontrolü ayrı bir adımdır.
+`dist/Schat.exe`, Windows Dosya Gezgini'nden çift tıklanınca görünür şekilde açıldı ve ana ekran görüntülendi. Daha önce komut satırından başlatma denemeleri pencereyi görünür kılmadı; Explorer üzerinden açma bu farkı çözdü. Konsollu tanılama derlemesinde navigasyon ve tema değiştirme kontrol edildi. Gerçek tek dosyalı GUI içindeki oda akışları bu ortamda doğrulanamadı: kullanıcı onayı verilmesine rağmen masaüstü denetim aracı Schat penceresine bağlanmayı reddetti.

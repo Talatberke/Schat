@@ -31,7 +31,8 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - `tests/test_session_controller.py` ile PySide6 servisinde oda oluşturma/mesaj gönderme, tuzak oda kodunu reddetme ve kapanış temizliği kapsandı. Tam test paketi `SKIP_NET=1` ile 49 geçti, 2 ağ testi atlandı; ayrı servis testi 3/3 geçti.
 - Windows derleme ve dağıtım bilgileri `docs/windows-release.md` içine alındı; README güncellendi ve mevcut olmayan CI açıklaması kaldırıldı.
 - `dist/Schat.exe`, Windows Dosya Gezgini'nden çift tıklanınca açıldı ve ana ekran göründü. Konsollu tanılama exe'de gezinme ve tema değiştirme de çalıştı.
+- Tek dosyalı exe'nin oda akışlarını masaüstü kontrolüyle doğrulama denemesi, kullanıcı iznine rağmen araç uygulama penceresine bağlanmayı reddettiği için tamamlanamadı.
 
 ## Sonraki adım
 
-Sıradaki adım, tek dosyalı exe içinde oda kurma/katılma ve temel sohbet akışlarını elle doğrulamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, tek dosyalı exe içinde oda kurma/katılma ve temel sohbet akışlarını doğrulamak; masaüstü kontrolü engellendiği için uygulamadaki sonucu kullanıcıdan almak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
