@@ -30,7 +30,8 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - Düzeltme sonrası Windows exe yeniden derlendi; `desktop/styles/dark.qss` ve `light.qss` arşiv içinde bulundu.
 - `tests/test_session_controller.py` ile PySide6 servisinde oda oluşturma/mesaj gönderme, tuzak oda kodunu reddetme ve kapanış temizliği kapsandı. Tam test paketi `SKIP_NET=1` ile 49 geçti, 2 ağ testi atlandı; ayrı servis testi 3/3 geçti.
 - Windows derleme ve dağıtım bilgileri `docs/windows-release.md` içine alındı; README güncellendi ve mevcut olmayan CI açıklaması kaldırıldı.
+- Konsollu tanılama exe gerçek Windows masaüstünde açıldı; gezinme ve tema değiştirme çalıştı. Pencere modundaki tek dosyalı `dist/Schat.exe` bu yürütme ortamında görünür pencere göstermedi; dağıtım exe açılış doğrulaması bekliyor.
 
 ## Sonraki adım
 
-Sıradaki adım, uygulamayı gerçek bir Windows açılışında gözden geçirmek ve dağıtım paketini kontrol etmek. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, `dist/Schat.exe` dosyasını normal masaüstünden çift tıklayarak açılışını doğrulamak; açılmazsa PyInstaller pencere modu başlatmasını düzeltmek. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
