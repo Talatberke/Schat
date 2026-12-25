@@ -14,12 +14,13 @@ rm -rf build dist
 
 echo "[3/3] Tek dosyalık çalıştırılabilir üretiliyor..."
 python -m PyInstaller \
-    --name SecretChat \
+    --name Schat \
     --onefile \
     --windowed \
     --clean \
     --noconfirm \
+    --add-data "desktop/styles:desktop/styles" \
     main.py
 
 echo
-echo " BAŞARILI: dist/SecretChat"
+echo " BAŞARILI: dist/Schat"

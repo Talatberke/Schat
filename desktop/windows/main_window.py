@@ -4,19 +4,20 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QFileDialog,
     QFrame,
     QHBoxLayout,
+    QApplication,
     QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMenu,
     QMainWindow,
     QMessageBox,
     QPushButton,
@@ -41,8 +42,9 @@ NAV_ITEMS = (
 
 
 class MainWindow(QMainWindow):
-    def __init__(self) -> None:
+    def __init__(self, theme_name: str = "dark") -> None:
         super().__init__()
+        self.theme_name = theme_name if theme_name in {"dark", "light"} else "dark"
         self.session_controller = SessionController(self)
         self.session_controller.status_changed.connect(self._on_status_changed)
         self.session_controller.session_started.connect(self._on_session_started)
@@ -247,11 +249,19 @@ class MainWindow(QMainWindow):
         info = {
             "security": ("Güvenlik durumu oturum açıldığında gösterilir", "SAS doğrulaması tamamlanmadan Schat güvenli oturum kurulduğunu bildirmez."),
             "connection": ("Henüz bağlantı kurulmadı", "Mevcut çekirdek mesaj trafiğini MQTT/TLS relay üzerinden taşır."),
-            "settings": ("Görünüm", "Koyu tema etkin. Açık tema ve bildirim tercihleri sonraki adımda eklenecek."),
+            "settings": ("Görünüm", "Tema tercihi bu cihazda saklanır."),
             "about": ("Schat Desktop", "Hesapsız kullanım · Geçici odalar · Açık kaynak\n\nArayüz geçişi geliştirme aşamasındadır."),
         }
         title, detail = info[page_id]
         self._card_heading(layout, title)
+        if page_id == "settings":
+            summary = QLabel("Tema tercihi bu cihazda saklanır.")
+            summary.setObjectName("mutedText")
+            layout.addWidget(summary)
+            self.theme_button = self._secondary_button("", self._toggle_theme)
+            layout.addWidget(self.theme_button, 0, Qt.AlignmentFlag.AlignLeft)
+            self._update_theme_button()
+            return
         if page_id == "security":
             self.security_detail = QLabel(detail)
             body = self.security_detail
@@ -558,6 +568,26 @@ class MainWindow(QMainWindow):
     def _set_session_badge(self, text: str) -> None:
         for badge in self.session_badges:
             badge.setText(text)
+
+    def _toggle_theme(self) -> None:
+        self._apply_theme("light" if self.theme_name == "dark" else "dark")
+
+    def _apply_theme(self, theme_name: str) -> None:
+        if theme_name not in {"dark", "light"}:
+            return
+        app = QApplication.instance()
+        if app is None:
+            return
+        stylesheet = Path(__file__).parents[1] / "styles" / f"{theme_name}.qss"
+        app.setStyleSheet(stylesheet.read_text(encoding="utf-8"))
+        QSettings("Schat", "Schat").setValue("appearance/theme", theme_name)
+        self.theme_name = theme_name
+        self._update_theme_button()
+
+    def _update_theme_button(self) -> None:
+        self.theme_button.setText(
+            "Açık temaya geç" if self.theme_name == "dark" else "Koyu temaya geç"
+        )
 
     def closeEvent(self, event) -> None:  # noqa: N802 - Qt override
         self.session_controller.shutdown()

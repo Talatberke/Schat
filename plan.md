@@ -77,7 +77,7 @@ Bu liste kaynak kodu/README incelemesinden gelen başlangıç envanteridir; güv
 
 ```text
 Schat/
-├── main.py                    # Eski giriş noktası; geçiş sırasında korunur
+├── main.py                    # PySide6 giriş noktası
 ├── requirements.txt
 ├── plan.md
 ├── secretchat/                # UI'dan bağımsız çekirdek mümkün olduğunca burada
@@ -271,8 +271,8 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - Ürün yönü, PySide6 geçişi ve gizlilik odaklı navigasyon kararları netleştirildi; ayrıntılı aktarım özeti `docs/chat-handoff.md` dosyasında.
 - Python 3.12.10 proje içine `.tools/python312` altında kuruldu; `.venv` oluşturuldu ve runtime/geliştirme paketleri yüklendi.
 - `feature/pyside6-desktop` dalı ve `3036f1a` başlangıç commit'i oluşturuldu.
-- `desktop/` altında PySide6 uygulaması oluşturuldu; oda oluşturma/katılma, SAS, metin/fotoğraf, düzenleme/silme ve katılımcı akışları çekirdeğe bağlandı.
-- Kök `main.py` artık PySide6 uygulamasını başlatıyor; Tkinter kaynakları geçiş referansı olarak duruyor.
+- `desktop/` altında PySide6 uygulaması oluşturuldu; oda oluşturma/katılma, SAS, metin/fotoğraf, düzenleme/silme, katılımcı ve açık/koyu tema akışları bağlandı.
+- Kök `main.py` PySide6 uygulamasını başlatıyor; Tkinter UI modülleri ve onlara bağlı eski arayüz testleri kaldırıldı.
 - Oda katmanına katılımcı listesi callback'i eklendi; tuzak oda kodları bağlantı başlamadan loglanıp reddediliyor.
 - Eski arayüzün kullanılmayan görsel önizlemeleri ve tema ekran görüntüsü araçları kaldırıldı.
 
@@ -289,6 +289,8 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - [x] PySide6 navigasyon, oda oluşturma/katılma, SAS doğrulama, metin/fotoğraf ve mesaj düzenleme/silme akışları bağlandı.
 - [x] Katılımcı listesi ve MQTT/TLS relay durumu gösteriliyor; P2P'nin etkin olmadığı açıkça belirtiliyor.
 - [x] Boş takma ad için otomatik rumuz ve geçersiz rumuz geri bildirimi eklendi.
+- [x] Açık/koyu tema seçimi cihazda saklanıyor.
+- [x] Kullanılmayan Tkinter UI modülleri ve yalnızca onlara ait test/araçlar temizlendi.
 
 ### Bu oturumdaki test/ortam bulguları
 
@@ -297,17 +299,20 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - Pencere başlatma kontrolünde 7 sayfa ve Qt sinyalli `SessionController` oluşturuldu.
 - Oda açma/katılma ve SAS onayları arka plan iş parçacıklarından yönetiliyor; sohbet kapanışında oda durdurulup geçici oturum görünümü temizleniyor.
 - Fotoğraf önizlemesi, kendi mesajını düzenleme/silme ve katılımcı callback'i yeni arayüzde mevcut.
+- Açık/koyu QSS temaları eklendi; Windows paketleme komutu iki tema dosyasını da exe'ye dahil ediyor.
+- Eski Tkinter UI dosyaları, font/tema/yerleşim testleri ve Tkinter-only görsel dönüştürücü kaldırıldı; çekirdek, protokol, kripto, depolama ve honeypot testleri korundu.
 - Kök `main.py` yeni PySide6 giriş noktası oldu.
 - Hata ayıklama smoke kontrolünde metin/fotoğraf satırları, düzenleme/silme sinyalleri ve katılımcı etiketi görüntülendi; `pip check` temiz.
+- PyInstaller 6.22.3 ile `dist/Schat.exe` oluşturuldu (49.2 MB); arşiv listesinde `desktop/styles/dark.qss` ve `light.qss` ikisi de bulundu.
 - Geçişte kullanılmayan `_repro_chat` görüntüleri/scripti, eski tema önizlemeleri, `THEME.md`, `docs/theme_*.png`, `tools/shot_theme.py` ve `tools/smoke_theme.py` kaldırıldı.
 - Test paketi henüz çalıştırılmadı.
-- Statik taramada Tkinter bağımlılığı `ui.py`, `components.py`, `emoji_picker.py` içinde bulundu. `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py` ve `storage.py` dosyalarında doğrudan Tkinter importu bulunmadı.
+- Tkinter importları ve Tkinter'a özgü fotoğraf dönüştürücü yeni uygulamadan kaldırıldı.
 
 ### Sıradaki somut adım
 
-1. Eski Tkinter davranışlarını yeni arayüzle karşılaştır; özellikle ayarlar/açık tema ve testlerdeki honeypot UI akışlarını ele al.
-2. Eski Tkinter modüllerini ve yalnızca onlara bağlı testleri, karşılıkları taşındıktan sonra birlikte kaldır.
-3. Eski arayüz dosyaları temizlendikten sonra PySide6 akışlarını doğrulayan yeni test kapsamı oluştur.
+1. Yeni akışları iki ayrı gerçek uygulama örneği arasında doğrula.
+2. Test kapsamını yeni PySide6 arayüzüne göre güncelle ve kullanıcı onayıyla testleri çalıştır.
+3. Yayın notlarını ve Windows dağıtım adımlarını tamamla.
 
 ### Oturum sonu kaydı şablonu
 

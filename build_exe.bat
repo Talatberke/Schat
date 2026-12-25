@@ -15,17 +15,18 @@ if exist dist rmdir /s /q dist
 
 echo [3/3] Tek dosyalik exe uretiliyor...
 python -m PyInstaller ^
-    --name SecretChat ^
+    --name Schat ^
     --onefile ^
     --windowed ^
     --clean ^
     --noconfirm ^
+    --add-data "desktop\styles;desktop\styles" ^
     main.py
 
 if errorlevel 1 goto :error
 
 echo.
-echo  BASARILI: dist\SecretChat.exe
+echo  BASARILI: dist\Schat.exe
 echo  Cift tiklayarak calistirabilirsin.
 goto :eof
 

@@ -12,19 +12,18 @@ uçtan uca şifreli (E2EE) sohbet etmesini sağlayan masaüstü uygulaması.
 
 | Özellik | Nasıl |
 |---|---|
-| Sıfır modem ayarı | TLS'li MQTT sinyal/relay kanalı (herkese açık broker'lar) + STUN/UDP P2P katmanı |
+| Ağ bağlantısı | TLS'li MQTT relay; mevcut PySide6 sürümünde P2P etkin değil |
 | Oda Kur / Katıl | "Oda Kur" → 5 haneli kısa kod (örn. `3K7QX`), karşı taraf kodu yapıştırır |
 | E2EE | X25519 (ECDH) el sıkışma → HKDF-SHA256 → AES-256-GCM |
 | MITM kontrolü | 6 haneli SAS doğrulama kodu (iki tarafta aynı görünür) |
 | Grup sohbeti | Host, grup anahtarını her üyeye ECIES ile sarıp dağıtır |
-| Gizlilik | Mesajlar varsayılan RAM'de; "Geçmişi Kaydet" ile isteğe bağlı .log/.txt |
+| Gizlilik | Mesajlar varsayılan RAM'de; kalıcı sohbet arşivi yok |
 | Gizli rumuz | Kullanıcı adı boş bırakılırsa otomatik `sıfat nesne sayı` rumuzu (örn. `mavi bulut 1923`) |
-| Fotoğraf gönderimi | Sohbet içinden JPEG/PNG/GIF seçimi, E2EE şifreli aktarım, balon içi önizleme |
-| Emoji paneli | Giriş kutusu yanında kategorili emoji seçici (açık/koyu tema uyumlu) |
-| Kopyala / Düzenle / Sil | Balona sağ tık menüsü; kendi mesajında düzenleme/silme karşı tarafa şifreli yayınlanır |
-| Yazı tipi + boyutu | ⚙ Ayarlar'dan Google Fonts bağlantısı/adıyla font indirme, 9–18 pt boyut kaydırıcısı |
-| Duyarlı arayüz | Dar pencerede sadeleşen üst bar, taşınca kayan karşılama kartı, font değişiminde bozulmayan akış |
-| Modern GUI | Tkinter, açık/koyu mod, tek pencere, tek tıkla çalışır |
+| Fotoğraf gönderimi | JPEG/PNG/GIF/WebP/BMP seçimi, E2EE şifreli aktarım ve balon içi önizleme |
+| Mesaj işlemleri | Kendi metin mesajını düzenleme/silme; E2EE ile odaya yayınlama |
+| Görünüm | PySide6 koyu/açık tema; seçim cihazda saklanır |
+| Oturum | Aktif katılımcılar ve relay durumu; geçmiş görüşme listesi yok |
+| Modern GUI | PySide6 masaüstü arayüzü, Windows/Linux/macOS hedefi |
 
 ## Mimari
 
@@ -77,21 +76,20 @@ Gereksinim: Python 3.10+ (`requirements.txt` içinde `Pillow` da bulunur — fot
 
 ```bash
 # Windows
-build_exe.bat          # → dist\SecretChat.exe
+build_exe.bat          # → dist\Schat.exe
 
 # Linux / macOS
-chmod +x build_exe.sh && ./build_exe.sh   # → dist/SecretChat
+chmod +x build_exe.sh && ./build_exe.sh   # → dist/Schat
 ```
 
 Çıkan tek dosyayı herkese dağıtabilirsiniz; karşı taraf Python kurmadan çift tıklar.
 
 ## Kullanım
 
-1. **Oda Kur** → ekranda oda kodu görünür → "📋 Kopyala" ile paylaş (telefon/mesaj ile).
-2. Karşı taraf: takma ad + kodu yapıştır → **Katıl**.
-3. (Önerilir) UI'daki 6 haneli **doğrulama kodunu** karşı tarafla telefonla karşılaştırın.
-4. "Geçmişi Kaydet" işaretlenirse şifresi çözülmüş metin seçtiğiniz dosyaya yazılır;
-   işaretli değilse her şey RAM'de kalır, kapanınca silinir.
+1. **Yeni oda oluştur** ekranından oda açın ve kodu karşı tarafla paylaşın.
+2. Karşı taraf kodu ve isteğe bağlı takma adını **Odaya katıl** ekranına girsin.
+3. İki taraf da 6 haneli **SAS güvenlik kodunu** karşılaştırsın; host katılımı onaylasın.
+4. Mesajlar varsayılan olarak bellekte kalır; oturum kapanınca görünüm temizlenir.
 
 ## Testler
 
@@ -107,7 +105,12 @@ paketlemeyi çalıştırır. Paketlemeyi yerelde aynı bağımlılıklarla çal�
 ## Proje yapısı
 
 ```
-main.py                  # giriş noktası
+main.py                  # PySide6 giriş noktası
+desktop/
+  main.py                # uygulama başlatma ve tema tercihi
+  services/session_controller.py # Qt sinyalleriyle Host/Client adaptörü
+  windows/main_window.py # uygulama penceresi ve ekranlar
+  styles/                # koyu/açık QSS temaları
 secretchat/
   config.py              # sabitler (broker, kod uzunluğu, zaman aşımları, medya limitleri)
   crypto.py              # X25519, HKDF, AES-GCM, ECIES, Ed25519, SAS
@@ -117,13 +120,9 @@ secretchat/
   p2p.py                 # UDP hole-punching taşıma katmanı
   room.py                # Host/Client oturum mantığı, grup anahtarı dağıtımı
   storage.py             # RAM modu / dosya kaydı
-  theme.py               # açık/koyu palet + tema/font kalıcılığı
-  fonts.py               # Google Fonts indirme + sisteme font tanıtma
   media.py               # fotoğraf doğrulama/yeniden boyutlandırma/base64
-  emoji_picker.py        # kategorili emoji seçici
   nicknames.py           # otomatik gizli rumuz üretimi
-  ui.py                  # Tkinter GUI
-tests/                   # birim + entegrasyon + responsive testleri
+tests/                   # kripto, protokol, oturum, depolama ve güvenlik testleri
 tools/debug_handshake.py # el sıkışma izleme aracı
 ```
 
@@ -138,8 +137,6 @@ tools/debug_handshake.py # el sıkışma izleme aracı
   boyutlarını görebilir. Kendi TLS broker'ınızı `SCHAT_MQTT_BROKER`, `SCHAT_MQTT_PORT`,
   `SCHAT_MQTT_USERNAME`, `SCHAT_MQTT_PASSWORD` ortam değişkenleriyle yapılandırın;
   kullanıcı adı/parolayı kaynağa veya paylaşılan yapılandırmaya koymayın.
-- Sabit honeypot oda adları/kodları ve gizli form alanı güvenilir saldırgan tespiti
-  değildir. Parola yöneticileri ve meşru otomasyon yanlış pozitif üretebilir; bu
-  sinyaller yalnızca kaydedilir ve gizli alan oturumu kilitlemez.
-- P2P katmanı (STUN/hole-punch) mevcuttur; iletişim halihazırda TLS'li relay üzerinden
-  yürür, P2P düşük gecikme isteyenler için temeldir.
+- Tuzak oda kodları katılma denemesinde loglanır ve oda bulunamadı yanıtı verilir.
+- Uygulama şu anda TLS'li MQTT relay üzerinden iletişim kurar. STUN/UDP modülleri
+  kaynakta bulunsa da yeni masaüstü akışında P2P taşıması etkin değildir.

@@ -7,7 +7,7 @@ Kapsadıkları:
 - Oda anahtarının koddan türetilmemesi (E2EE bypass kapatma)
 - DATA imzası: imzasız/sahte imzalı zarflar, sistem taklidi, takma ad taklidi
 - Replay penceresi, gelen HELLO sel limiti
-- UI gizli girdi tuzağı + tuzak oda girişinde oturum kilidi
+- Tuzak oda kodu/rumuzu tespiti
 """
 from __future__ import annotations
 
@@ -336,63 +336,3 @@ def test_decoy_room_rejects_and_logs_without_banning():
         assert any(a["event"] == "decoy-join-attempt" for a in alerts)
     finally:
         decoy.stop()
-
-
-# ---------------------------------------------------------------- honeypot: UI
-
-
-def _open_ui():
-    import tkinter as tk
-    from secretchat import ui
-    try:
-        root = tk.Tk()
-    except Exception as exc:  # başsız ortam
-        pytest.skip(f"Tk display yok: {exc}")
-    app = ui.ChatApp(root)
-    root.update_idletasks()
-    return root, app
-
-
-def test_ui_trap_code_is_logged_without_locking():
-    root, app = _open_ui()
-    try:
-        app.nick_var.set("tester")
-        app.code_var.set("vault")          # tuzak oda adı
-        app._join_room()
-
-        # Katılım başlamaz; olay kaydedilir fakat kullanıcı kilitlenmez.
-        assert app.room is None
-        assert app._honeypot_tripped is False
-        assert "bulunamadı" in str(app.welcome_status.cget("text"))
-        assert any(a["event"] == "honeypot-join-input"
-                   for a in honeypot.recent_alerts())
-
-        app.code_var.set("3K7QX")
-        assert app._honeypot_tripped is False
-    finally:
-        root.destroy()
-
-
-def test_ui_hidden_input_is_only_a_signal_and_does_not_lock():
-    root, app = _open_ui()
-    try:
-        assert app._honeypot_tripped is False
-        # Parola yöneticisi/otomasyon da doldurabilir; yalnızca olay kaydı.
-        app._hp_var.set("otomatik-doldurma")
-        assert app._honeypot_tripped is False
-        assert any(a["event"] == "honeypot-hidden-input"
-                   for a in honeypot.recent_alerts())
-    finally:
-        root.destroy()
-
-
-def test_ui_trap_typing_is_logged_but_not_locked():
-    """Tuzak adı yazılırken izlenir; kullanıcı henüz kilitlemez (yanlışlık azalt)."""
-    root, app = _open_ui()
-    try:
-        app.code_var.set("admin-secrets")
-        assert any(a["event"] == "honeypot-join-input-typing"
-                   for a in honeypot.recent_alerts())
-        assert app._honeypot_tripped is False
-    finally:
-        root.destroy()

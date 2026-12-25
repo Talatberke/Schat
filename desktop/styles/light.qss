@@ -1,0 +1,58 @@
+QWidget {
+    color: #231F2A;
+    background: #F5F3F8;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+#sidebar { background: #EFECF3; border-right: 1px solid #DDD8E5; }
+#brand { color: #21182B; font-size: 29px; font-weight: 750; letter-spacing: 1px; }
+#eyebrow { color: #746C7E; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; }
+#sidebarDivider { background: #DDD8E5; max-height: 1px; margin: 17px 0 10px; }
+#navButton {
+    color: #615A69; background: transparent; border: 0; border-radius: 9px;
+    text-align: left; padding: 11px 12px; font-size: 13px;
+}
+#navButton:hover { color: #261B31; background: #E5E0EA; }
+#navButton:checked { color: #4F2D70; background: #E1D5EE; font-weight: 650; }
+#privacyCard { background: #F8F5FB; border: 1px solid #D8CBE5; border-radius: 11px; }
+#privacyTitle { color: #6B438A; font-size: 12px; font-weight: 650; }
+#mutedText, #pageIntro { color: #6C6674; }
+#mutedText { font-size: 13px; }
+#contentArea { background: #F5F3F8; }
+#pageTitle { color: #211D27; font-size: 27px; font-weight: 680; }
+#pageIntro { font-size: 14px; line-height: 1.5; }
+#sessionBadge {
+    color: #655E6D; background: #F9F7FB; border: 1px solid #DCD7E3;
+    border-radius: 14px; padding: 7px 10px; font-size: 10px; font-weight: 700;
+}
+#contentCard { background: #FFFFFF; border: 1px solid #DDD8E5; border-radius: 14px; }
+#cardTitle { color: #26212D; font-size: 17px; font-weight: 650; }
+#fieldLabel { color: #5E5766; font-size: 12px; font-weight: 600; }
+QLineEdit {
+    color: #26212D; background: #FAF9FC; border: 1px solid #D4CEDD;
+    border-radius: 8px; padding: 10px 12px; selection-background-color: #B491D2;
+}
+QLineEdit:focus { border-color: #956DB7; }
+QPlainTextEdit {
+    color: #26212D; background: #FAF9FC; border: 1px solid #DDD8E5;
+    border-radius: 8px; padding: 10px; selection-background-color: #B491D2;
+}
+#chatHistory {
+    color: #26212D; background: #FAF9FC; border: 1px solid #DDD8E5;
+    border-radius: 8px; padding: 6px;
+}
+#chatHistory::item { border: 0; background: transparent; }
+#messageRow { background: transparent; }
+#messageBubble, #messageBubbleMine { border-radius: 10px; }
+#messageBubble { background: #F0EDF3; border: 1px solid #E2DEE7; }
+#messageBubbleMine { background: #E8DDF1; border: 1px solid #D9C7E7; }
+#messageSender { color: #694483; font-size: 11px; font-weight: 650; }
+#messageText { color: #26212D; font-size: 13px; }
+#messageImage { background: #F1EEF4; border-radius: 6px; }
+#roomCodeInput { font-size: 18px; font-weight: 700; letter-spacing: 4px; }
+#primaryButton, #secondaryButton { border-radius: 8px; padding: 10px 15px; font-weight: 650; }
+#primaryButton { color: #FFFFFF; background: #704A8D; border: 1px solid #704A8D; }
+#primaryButton:hover { background: #80599D; }
+#secondaryButton { color: #52376A; background: #F1EBF5; border: 1px solid #DCCFE6; }
+#secondaryButton:hover { background: #E9E0EF; }
+QPushButton:focus, QLineEdit:focus { outline: none; }

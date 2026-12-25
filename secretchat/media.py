@@ -161,14 +161,3 @@ def make_thumbnail(b64: str, max_w: int = 0, max_h: int = 0) -> Image.Image:
         im = im.resize((max(1, int(w0 * scale)), max(1, int(h0 * scale))),
                        Image.LANCZOS)
     return im
-
-
-def to_photoimage(b64: str, max_w: int = 0, max_h: int = 0):
-    """Tkinter'da gösterilebilir ``ImageTk.PhotoImage`` üret.
-
-    Yalnızca UI katmanından çağrılmalı (Tk gerektirir).
-    """
-    from PIL import ImageTk
-
-    thumb = make_thumbnail(b64, max_w=max_w, max_h=max_h)
-    return ImageTk.PhotoImage(thumb), thumb.size[0], thumb.size[1]
