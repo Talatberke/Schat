@@ -273,6 +273,7 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - `feature/pyside6-desktop` dalı ve `3036f1a` başlangıç commit'i oluşturuldu.
 - `desktop/` altında PySide6 uygulaması oluşturuldu; oda oluşturma/katılma, SAS, metin/fotoğraf, düzenleme/silme ve katılımcı akışları çekirdeğe bağlandı.
 - Kök `main.py` artık PySide6 uygulamasını başlatıyor; Tkinter kaynakları geçiş referansı olarak duruyor.
+- Oda katmanına katılımcı listesi callback'i eklendi; tuzak oda kodları bağlantı başlamadan loglanıp reddediliyor.
 - Eski arayüzün kullanılmayan görsel önizlemeleri ve tema ekran görüntüsü araçları kaldırıldı.
 
 ### Şu anki durum
@@ -287,6 +288,7 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - [x] Çekirdek/UI sınırı için Qt sinyalli oda uygulama servisi oluşturuldu.
 - [x] PySide6 navigasyon, oda oluşturma/katılma, SAS doğrulama, metin/fotoğraf ve mesaj düzenleme/silme akışları bağlandı.
 - [x] Katılımcı listesi ve MQTT/TLS relay durumu gösteriliyor; P2P'nin etkin olmadığı açıkça belirtiliyor.
+- [x] Boş takma ad için otomatik rumuz ve geçersiz rumuz geri bildirimi eklendi.
 
 ### Bu oturumdaki test/ortam bulguları
 
@@ -296,15 +298,16 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - Oda açma/katılma ve SAS onayları arka plan iş parçacıklarından yönetiliyor; sohbet kapanışında oda durdurulup geçici oturum görünümü temizleniyor.
 - Fotoğraf önizlemesi, kendi mesajını düzenleme/silme ve katılımcı callback'i yeni arayüzde mevcut.
 - Kök `main.py` yeni PySide6 giriş noktası oldu.
+- Hata ayıklama smoke kontrolünde metin/fotoğraf satırları, düzenleme/silme sinyalleri ve katılımcı etiketi görüntülendi; `pip check` temiz.
 - Geçişte kullanılmayan `_repro_chat` görüntüleri/scripti, eski tema önizlemeleri, `THEME.md`, `docs/theme_*.png`, `tools/shot_theme.py` ve `tools/smoke_theme.py` kaldırıldı.
 - Test paketi henüz çalıştırılmadı.
 - Statik taramada Tkinter bağımlılığı `ui.py`, `components.py`, `emoji_picker.py` içinde bulundu. `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py` ve `storage.py` dosyalarında doğrudan Tkinter importu bulunmadı.
 
 ### Sıradaki somut adım
 
-1. Eski Tkinter UI modülleri ve onlara bağlı testlerin hâlâ gerekli olup olmadığını çıkar; yeni arayüzde kapsanmayan davranışları listele.
-2. Kullanılmayan Tkinter modüllerini ve yalnızca onlara ait test/araçları birlikte temizle.
-3. Yeni arayüz akışları için uygun test kapsamı oluştur.
+1. Eski Tkinter davranışlarını yeni arayüzle karşılaştır; özellikle ayarlar/açık tema ve testlerdeki honeypot UI akışlarını ele al.
+2. Eski Tkinter modüllerini ve yalnızca onlara bağlı testleri, karşılıkları taşındıktan sonra birlikte kaldır.
+3. Eski arayüz dosyaları temizlendikten sonra PySide6 akışlarını doğrulayan yeni test kapsamı oluştur.
 
 ### Oturum sonu kaydı şablonu
 

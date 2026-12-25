@@ -23,8 +23,10 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - Oda katmanı `Host`/`Client` sınıflarıyla `start()`, `send_chat()`, `send_image()`, `send_edit()`, `send_delete()`, `leave()` ve `stop()` sunuyor; `_Base` üzerinden mesaj, görsel, düzenleme/silme, katılımcı ve SAS callback'leri atanabiliyor.
 - `Client.wait_joined()` bloklayıcı bekleme yapıyor; oda açma/katılma ve bekleme çağrıları UI iş parçacığında çalıştırılmamalı.
 - `main.py`, `desktop/main.py`, `desktop/windows/main_window.py` ve `desktop/services/session_controller.py` yedi ekranlı PySide6 uygulamasını, Host/Client oda akışlarını, SAS onayını, metin/fotoğraf, düzenleme/silme, katılımcı listesi ve kapanış temizliğini içeriyor.
+- Takma ad boşsa gizli rumuz üretiliyor; geçersiz rumuz reddediliyor. Tuzak oda kodu denemeleri loglanıp bağlantı başlatılmadan reddediliyor.
 - Eski Tkinter görünümüne ait kullanılmayan önizleme resimleri ve tema görüntüleme araçları kaldırıldı. Eski arayüz kaynakları, testleri ve çekirdek özellik eşlemesi tamamlanana kadar geçiş referansı olarak duruyor.
+- Tkinter modülleri `test_fonts.py`, `test_responsive.py`, `test_theme.py`, `test_ui_layout.py` ve `test_honeypot.py` içindeki UI kontrollerince hâlâ import ediliyor; bu dosyaları kaldırmak ilgili testleri kırar. Eski UI bağımlılıkları taşınmadan silinmemeli.
 
 ## Sonraki adım
 
-Sıradaki adım, yeni arayüzün kapsadığı eski Tkinter davranışlarını ve bunlara bağlı testleri ayırıp artık kullanılmayanları birlikte kaldırmak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, eski arayüz davranışlarından ayarlar/açık tema ile honeypot UI akışlarını yeni uygulamaya taşımak; ardından eski Tkinter modülleri ve yalnızca onlara ait testleri birlikte kaldırmak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.

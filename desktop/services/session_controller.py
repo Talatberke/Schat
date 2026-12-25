@@ -7,7 +7,7 @@ from typing import Callable
 
 from PySide6.QtCore import QObject, Signal
 
-from secretchat import media
+from secretchat import honeypot, media, nicknames
 from secretchat.room import Client, Host
 
 
@@ -35,22 +35,37 @@ class SessionController(QObject):
             return self._room
 
     def create_room(self, nickname: str) -> None:
+        valid, resolved_nickname = nicknames.resolve_nickname(nickname)
+        if not valid:
+            self.status_changed.emit(resolved_nickname)
+            return
         with self._lock:
             if self._room is not None:
                 self.status_changed.emit("Önce açık oturumdan ayrılın.")
                 return
-            room = Host(nickname.strip() or "Misafir")
+            room = Host(resolved_nickname)
             self._room = room
         self._wire_callbacks(room)
         self._run("schat-room-start", lambda: self._start_host(room))
 
     def join_room(self, room_code: str, nickname: str) -> None:
+        if honeypot.is_trap_room(room_code):
+            honeypot.alert(
+                "honeypot-join-input",
+                f"tuzak oda kodu/adı ile katılım denendi: {room_code!r}",
+            )
+            self.status_changed.emit("Oda bulunamadı.")
+            return
+        valid, resolved_nickname = nicknames.resolve_nickname(nickname)
+        if not valid:
+            self.status_changed.emit(resolved_nickname)
+            return
         with self._lock:
             if self._room is not None:
                 self.status_changed.emit("Önce açık oturumdan ayrılın.")
                 return
             try:
-                room = Client(nickname.strip() or "Misafir", room_code.strip().upper())
+                room = Client(resolved_nickname, room_code.strip().upper())
             except ValueError as exc:
                 self.status_changed.emit(str(exc))
                 return
