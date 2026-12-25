@@ -28,7 +28,8 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - `dist/Schat.exe` başarıyla üretildi; paket arşivinde koyu ve açık tema dosyaları doğrulandı.
 - Canlı MQTT/TLS kontrolünde Host/Client SAS eşleşmesi ve çift yönlü mesajlaşma doğrulandı. Host'un kendi sistem mesajının relay yankısı artık yanlış üye olmayan gönderici uyarısı üretmiyor.
 - Düzeltme sonrası Windows exe yeniden derlendi; `desktop/styles/dark.qss` ve `light.qss` arşiv içinde bulundu.
+- `tests/test_session_controller.py` ile PySide6 servisinde oda oluşturma/mesaj gönderme, tuzak oda kodunu reddetme ve kapanış temizliği kapsandı. Tam test paketi `SKIP_NET=1` ile 49 geçti, 2 ağ testi atlandı; ayrı servis testi 3/3 geçti.
 
 ## Sonraki adım
 
-Sıradaki adım, PySide6 arayüzü için yeni test kapsamı hazırlayıp test paketini çalıştırmak; ardından yayın notlarını ve Windows dağıtım adımlarını tamamlamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, yayın notlarını ve Windows dağıtım adımlarını tamamlamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.

@@ -284,7 +284,7 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - [x] Son iki Schat sohbetindeki kararlar `docs/chat-handoff.md` içine aktarıldı.
 - [x] UI ile çekirdek arasındaki mevcut Tkinter import sınırı tarandı.
 - [x] Python 3.12 tabanlı geliştirme ortamı ve PySide6 hazırlandı.
-- [ ] Mevcut test paketi başarıyla çalıştırıldı.
+- [x] Çekirdek ve PySide6 servis testleri başarıyla çalıştırıldı; çevrimdışı çalıştırmada ağ testleri atlandı.
 - [x] Çekirdek/UI sınırı için Qt sinyalli oda uygulama servisi oluşturuldu.
 - [x] PySide6 navigasyon, oda oluşturma/katılma, SAS doğrulama, metin/fotoğraf ve mesaj düzenleme/silme akışları bağlandı.
 - [x] Katılımcı listesi ve MQTT/TLS relay durumu gösteriliyor; P2P'nin etkin olmadığı açıkça belirtiliyor.
@@ -307,14 +307,15 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 - Gerçek MQTT/TLS bağlantısında Host ve Client SAS değerleri eşleşti; iki yönde test mesajları iletildi.
 - Host'un kendi sistem mesajı relay yankısı üye olmayan gönderici gibi loglanıyordu; `secretchat/room.py` içinde bu yankı güvenli biçimde yok sayılacak şekilde düzeltildi ve canlı kontrol tekrar temiz geçti.
 - Düzeltmeden sonra Windows exe yeniden oluşturuldu (49,220,262 bayt); arşivde koyu ve açık tema QSS dosyaları doğrulandı.
+- `tests/test_session_controller.py` eklendi: oda oluşturma/mesaj gönderme, tuzak oda kodunu bağlantıdan önce reddetme ve oturum kapanış temizliği kapsanıyor.
+- `SKIP_NET=1 .venv\\Scripts\\python.exe -m pytest -q` sonucu: 49 geçti, 2 ağ testi atlandı. PySide6 servis testleri tek başına da 3/3 geçti.
 - Geçişte kullanılmayan `_repro_chat` görüntüleri/scripti, eski tema önizlemeleri, `THEME.md`, `docs/theme_*.png`, `tools/shot_theme.py` ve `tools/smoke_theme.py` kaldırıldı.
 - Test paketi henüz çalıştırılmadı.
 - Tkinter importları ve Tkinter'a özgü fotoğraf dönüştürücü yeni uygulamadan kaldırıldı.
 
 ### Sıradaki somut adım
 
-1. Yeni PySide6 akışları için test kapsamını güncelle ve test paketini çalıştır.
-2. Yayın notlarını ve Windows dağıtım adımlarını tamamla.
+1. Yayın notlarını ve Windows dağıtım adımlarını tamamla.
 
 ### Oturum sonu kaydı şablonu
 
