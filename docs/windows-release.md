@@ -22,10 +22,14 @@ Veya aynı komutları içeren `build_exe.bat` dosyasını çalıştırın. Dağ�
 
 ## Bu çalışma ağacındaki derleme
 
-`dist/Schat.exe` 49,220,262 bayt olarak üretildi. PyInstaller arşivinde `desktop\styles\dark.qss` ve `desktop\styles\light.qss` bulundu. Canlı Host/Client bağlantısında SAS eşleşmesi ve çift yönlü mesajlaşma kontrol edildi. `SKIP_NET=1` ile otomatik test sonucu 49 geçti, 2 ağ testi atlandı.
+`build_exe.bat` ile `dist/Schat.exe` yeniden üretildi (49,219,705 bayt). PyInstaller arşivinde `desktop\styles\dark.qss` ve `desktop\styles\light.qss` bulundu. [SHA-256 dosyası](../dist/Schat.exe.sha256): `5e3bea214bbe012db37ae3c41d03e0a0df3485d46c162cb162f1c997cd48b216`. Tam test paketi ağ testleri dahil 51 geçti (34,63 sn).
+
+Dağıtım paketi `dist/Schat-Windows.zip` (48,899,609 bayt) exe ile checksum dosyasını içeriyor. ZIP girdileri ve checksum eşleşmesi doğrulandı.
 
 Bu, dağıtım adımlarını ve temel akışları doğrulayan bir geliştirme derlemesidir; kod imzalama veya kurulum sihirbazı eklenmemiştir.
 
 ## Masaüstü açılış kontrolü
 
-`dist/Schat.exe`, Windows Dosya Gezgini'nden çift tıklanınca görünür şekilde açıldı ve ana ekran görüntülendi. Daha önce komut satırından başlatma denemeleri pencereyi görünür kılmadı; Explorer üzerinden açma bu farkı çözdü. Konsollu tanılama derlemesinde navigasyon ve tema değiştirme kontrol edildi. Gerçek tek dosyalı GUI içindeki oda akışları bu ortamda doğrulanamadı: kullanıcı onayı verilmesine rağmen masaüstü denetim aracı Schat penceresine bağlanmayı reddetti.
+Son `build_exe.bat` çıktısı Windows Dosya Gezgini'nden açıldı ve ana pencere göründü. Kullanıcı oda kurma/katılma akışında sorun olmadığını bildirdi. Konsollu tanılama derlemesinde navigasyon ve tema değiştirme de kontrol edildi.
+
+İlk dış test grubu için senaryo listesi [`docs/beta-smoke-test.md`](beta-smoke-test.md) içinde.
