@@ -29,7 +29,8 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - Canlı MQTT/TLS kontrolünde Host/Client SAS eşleşmesi ve çift yönlü mesajlaşma doğrulandı. Host'un kendi sistem mesajının relay yankısı artık yanlış üye olmayan gönderici uyarısı üretmiyor.
 - Düzeltme sonrası Windows exe yeniden derlendi; `desktop/styles/dark.qss` ve `light.qss` arşiv içinde bulundu.
 - `tests/test_session_controller.py` ile PySide6 servisinde oda oluşturma/mesaj gönderme, tuzak oda kodunu reddetme ve kapanış temizliği kapsandı. Tam test paketi `SKIP_NET=1` ile 49 geçti, 2 ağ testi atlandı; ayrı servis testi 3/3 geçti.
+- Windows derleme ve dağıtım bilgileri `docs/windows-release.md` içine alındı; README güncellendi ve mevcut olmayan CI açıklaması kaldırıldı.
 
 ## Sonraki adım
 
-Sıradaki adım, yayın notlarını ve Windows dağıtım adımlarını tamamlamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Sıradaki adım, uygulamayı gerçek bir Windows açılışında gözden geçirmek ve dağıtım paketini kontrol etmek. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.

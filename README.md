@@ -83,6 +83,7 @@ chmod +x build_exe.sh && ./build_exe.sh   # → dist/Schat
 ```
 
 Çıkan tek dosyayı herkese dağıtabilirsiniz; karşı taraf Python kurmadan çift tıklar.
+Windows derlemesi ve dağıtım bilgileri için [`docs/windows-release.md`](docs/windows-release.md) dosyasına bakın.
 
 ## Kullanım
 
@@ -99,8 +100,7 @@ SKIP_NET=1 python -m pytest tests -q # yalnızca çevrimdışı birim testler
 ```
 
 Bağımlılıklar `requirements.txt` ve `requirements-dev.txt` içinde sabitlenmiştir.
-Windows/Linux CI aynı Python 3.12.8 ve PyInstaller sürümüyle çevrimdışı testleri ve
-paketlemeyi çalıştırır. Paketlemeyi yerelde aynı bağımlılıklarla çalıştırın.
+Windows derlemesinde Python 3.12 ve bu dosyalardaki bağımlılıkları kullanın.
 
 ## Proje yapısı
 
