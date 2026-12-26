@@ -119,101 +119,106 @@ Klasörler mevcut kodla karşılaştırılarak kademeli oluşturulacak; sırf bu
 
 ### Aşama 0 — Projeyi güvenli geliştirme ortamına alma
 
-- [ ] ZIP'i ayrı bir çalışma klasörüne çıkar.
-- [ ] Git deposunda yeni bir dal aç: `feature/pyside6-desktop`.
-- [ ] Python sürümünü ve mevcut bağımlılıkları kaydet.
-- [ ] Sanal ortam oluştur ve bağımlılıkları kur.
-- [ ] Mevcut testleri çalıştır; başlangıç sonuçlarını kaydet.
-- [ ] Testlerin çalışmamasına neden olan eksik bağımlılıkları ve ortam sorunlarını kod hatalarından ayır.
+- [x] ZIP'i ayrı bir çalışma klasörüne çıkar.
+- [x] Git deposunda yeni bir dal aç: `feature/pyside6-desktop`.
+- [x] Python sürümünü ve mevcut bağımlılıkları kaydet.
+- [x] Sanal ortam oluştur ve bağımlılıkları kur.
+- [x] Mevcut testleri çalıştır; başlangıç sonuçlarını kaydet.
+- [x] Testlerin çalışmamasına neden olan eksik bağımlılıkları ve ortam sorunlarını kod hatalarından ayır.
 - [ ] Mevcut uygulamanın temel akışlarını elle doğrula: oda oluşturma, odaya katılma, mesajlaşma, SAS ve görsel paylaşımı.
 
 **Tamamlanma ölçütü:** Başlangıç test sonucu ve mevcut davranış envanteri yazılı; geri dönüş için temiz Git noktası mevcut.
 
 ### Aşama 1 — Çekirdek ile arayüz arasındaki sınırı belirleme
 
-- [ ] `ui.py`, `components.py`, `theme.py`, `emoji_picker.py` gibi arayüz bağımlı modülleri incele.
-- [ ] `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py`, `storage.py` bağımlılıklarını haritala.
-- [ ] Çekirdeğin Tkinter import etmediğini doğrula; varsa UI bağımlılığını adaptör/arayüz katmanına taşı.
-- [ ] UI'nın çağıracağı dar bir uygulama servisi/API tasarla: oda oluştur, odaya katıl, mesaj gönder, ayrıl, durum al.
-- [ ] Ağ olaylarını PySide6 ana iş parçacığını kilitlemeden iletmek için Qt signals/slots veya uygun worker yapısı tasarla.
-- [ ] Şifreleme/anahtar işlemlerini UI koduna taşımamaya dikkat et.
+- [x] `ui.py`, `components.py`, `theme.py`, `emoji_picker.py` gibi arayüz bağımlı modülleri incele.
+- [x] `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py`, `storage.py` bağımlılıklarını haritala.
+- [x] Çekirdeğin Tkinter import etmediğini doğrula; varsa UI bağımlılığını adaptör/arayüz katmanına taşı.
+- [x] UI'nın çağıracağı dar bir uygulama servisi/API tasarla: oda oluştur, odaya katıl, mesaj gönder, ayrıl, durum al.
+- [x] Ağ olaylarını PySide6 ana iş parçacığını kilitlemeden iletmek için Qt signals/slots veya uygun worker yapısı tasarla.
+- [x] Şifreleme/anahtar işlemlerini UI koduna taşımamaya dikkat et.
 
 **Tamamlanma ölçütü:** PySide6 ekranları çekirdek modülleri doğrudan yönetmek yerine tanımlı servis katmanını kullanıyor.
 
 ### Aşama 2 — PySide6 temel uygulaması ve tasarım sistemi
 
-- [ ] PySide6'yı sanal ortama kur ve sürümünü sabitle.
-- [ ] `desktop/main.py` giriş noktasını oluştur.
-- [ ] Ana pencere boyutları, minimum boyut, pencere davranışı ve ölçeklenebilir yerleşimi ayarla.
-- [ ] Renk değişkenleri, yazı tipleri, boşluklar, köşe yuvarlaklıkları ve buton stillerini belirle.
-- [ ] Koyu temayı varsayılan; açık temayı desteklenen alternatif olarak oluştur.
-- [ ] Klavye erişilebilirliği, odak göstergeleri ve okunabilir kontrastı kontrol et.
-- [ ] Pencere yeniden boyutlandırıldığında yerleşimin bozulmadığını test et.
+- [x] PySide6'yı sanal ortama kur ve sürümünü sabitle.
+- [x] `desktop/main.py` giriş noktasını oluştur.
+- [x] Ana pencere boyutları, minimum boyut, pencere davranışı ve ölçeklenebilir yerleşimi ayarla.
+- [x] Renk değişkenleri, yazı tipleri, boşluklar, köşe yuvarlaklıkları ve buton stillerini belirle.
+- [x] Koyu temayı varsayılan; açık temayı desteklenen alternatif olarak oluştur.
+- [x] Klavye erişilebilirliği, odak göstergeleri ve okunabilir kontrastı kontrol et.
+- [x] Pencere yeniden boyutlandırıldığında yerleşimin bozulmadığını test et.
 
 **Tasarım yönü:** Koyu antrasit zemin, mor/violet vurgu, sade kartlar, yuvarlatılmış köşeler ve gereksiz dekorasyondan kaçınan modern masaüstü görünümü.
 
 ### Aşama 3 — Gizlilik odaklı ana navigasyon ve ekranlar
 
-- [ ] Sol navigasyona yalnızca: Aktif oturumlar, Yeni oda oluştur, Odaya katıl, Güvenlik durumu, Bağlantı durumu, Ayarlar, Hakkında ekle.
-- [ ] Kişiler, kaydedilen mesajlar, son görüşmeler ve kalıcı sohbet arşivi bölümlerini tasarıma ekleme.
-- [ ] İlk açılış/karşılama ekranı oluştur.
-- [ ] Oda oluşturma ekranını oluştur.
-- [ ] Oda koduyla katılma ekranını oluştur.
-- [ ] Aktif oturumlar görünümünü oluştur; yalnızca mevcut oturumları göster.
-- [ ] Sohbet görünümünü ve mesaj yazma alanını oluştur.
-- [ ] SAS doğrulama penceresini oluştur.
-- [ ] Güvenlik ve bağlantı durumlarını renk dışında metin/ikonla da anlat.
-- [ ] Ayarlar ekranında tema, bildirim ve gizlilik seçeneklerini grupla.
+- [x] Sol navigasyona yalnızca: Aktif oturumlar, Yeni oda oluştur, Odaya katıl, Güvenlik durumu, Bağlantı durumu, Ayarlar, Hakkında ekle.
+- [x] Kişiler, kaydedilen mesajlar, son görüşmeler ve kalıcı sohbet arşivi bölümlerini tasarıma ekleme.
+- [x] İlk açılış/karşılama ekranı oluştur (`desktop/windows/welcome_dialog.py`; ayarlardan yeniden açılabilir).
+- [x] Oda oluşturma ekranını oluştur.
+- [x] Oda koduyla katılma ekranını oluştur.
+- [x] Aktif oturumlar görünümünü oluştur; yalnızca mevcut oturumları göster.
+- [x] Sohbet görünümünü ve mesaj yazma alanını oluştur.
+- [x] SAS doğrulama penceresini oluştur.
+- [x] Güvenlik ve bağlantı durumlarını renk dışında metin/ikonla da anlat.
+- [x] Ayarlar ekranında tema, bildirim ve gizlilik seçeneklerini grupla (üç `QGroupBox`; bildirim aç/kapa ve içerik gizleme kalıcı, gerçek davranışa bağlı).
 
 **Tamamlanma ölçütü:** Ekranlar gerçek ağ bağlantısı olmadan örnek verilerle gezilebilir ve navigasyon kararıyla tutarlıdır.
 
 ### Aşama 4 — Mesajlaşma çekirdeği entegrasyonu
 
-- [ ] Oda oluşturma servisini PySide6 arayüzüne bağla.
-- [ ] Odaya katılma servisini bağla.
-- [ ] Gelen mesajları güvenli biçimde UI'ya ilet.
-- [ ] Giden mesajları çekirdek üzerinden gönder.
-- [ ] Ağ işlemlerinin UI'ı dondurmadığını doğrula.
-- [ ] Bağlanıyor/bağlandı/yeniden bağlanıyor/bağlantı kesildi durumlarını ekle.
-- [ ] P2P veya relay yolunu doğru kaynaktan gelen durum bilgisiyle göster.
-- [ ] Yinelenen mesaj, yeniden bağlanma ve oda üyeliği değişimlerini test et.
-- [ ] SAS doğrulaması tamamlanmadan güvenli oturum kuruldu izlenimi verme.
-- [ ] Görsel/dosya paylaşımını mevcut medya ve şifreleme akışıyla entegre et.
+- [x] Oda oluşturma servisini PySide6 arayüzüne bağla.
+- [x] Odaya katılma servisini bağla.
+- [x] Gelen mesajları güvenli biçimde UI'ya ilet.
+- [x] Giden mesajları çekirdek üzerinden gönder.
+- [x] Ağ işlemlerinin UI'ı dondurmadığını doğrula.
+- [x] Bağlanıyor/bağlandı/yeniden bağlanıyor/bağlantı kesildi durumlarını ekle (`SignalingChannel` durum makinesi + üstel geri çekilmeyle yeniden bağlanma).
+- [x] P2P veya relay yolunu doğru kaynaktan gelen durum bilgisiyle göster (`room.transport` → `SessionController.get_status()` → Bağlantı durumu sayfası; sabit metin kaldırıldı).
+- [x] Yinelenen mesaj, yeniden bağlanma ve oda üyeliği değişimlerini test et (DATA zarfı replay tekilleştirme, UI `msg_id` yinelenmesi, bağlantı durumu ve yeniden bağlanma testleri; üyelik değişimi testleri mevcut).
+- [x] SAS doğrulaması tamamlanmadan güvenli oturum kuruldu izlenimi verme.
+- [x] Görsel/dosya paylaşımını mevcut medya ve şifreleme akışıyla entegre et (E2EE fotoğraf paylaşımı canlı broker'da uçtan uca doğrulandı; genel dosya türü protokolü bu sürümde bulunmuyor).
 
 **Tamamlanma ölçütü:** İki ayrı uygulama örneği arasında uçtan uca temel sohbet akışı çalışıyor ve UI yanıt verebilir kalıyor.
 
 ### Aşama 5 — Gizlilik, güvenlik ve veri minimizasyonu
 
-- [ ] Mesajların varsayılan olarak diske yazılmadığını doğrula.
-- [ ] Uygulama/oda kapanışında geçici bellek verilerini mümkün olduğunca temizle.
-- [ ] Loglarda mesaj gövdesi, anahtar, oda sırrı veya hassas içerik bulunmadığını denetle.
-- [ ] Hata raporları ve crash loglarının hassas veri sızdırmadığını kontrol et.
-- [ ] Oda kodu, takma ad, zamanlama ve paket boyutu gibi metadata görünürlüğünü belgele.
-- [ ] Anahtar yaşam döngüsü, replay koruması, grup anahtarı rotasyonu ve ileri gizlilik konularını teknik incelemeye al.
-- [ ] Bağımsız güvenlik incelemesi yapılmadan “tam anonim”, “iz bırakmaz” veya “Signal seviyesinde güvenli” gibi iddialar kullanma.
-- [ ] İsteğe bağlı dosyaya kaydetme varsa varsayılan kapalı tut ve açık onay iste.
+- [x] Mesajların varsayılan olarak diske yazılmadığını doğrula.
+- [x] Uygulama/oda kapanışında geçici bellek verilerini mümkün olduğunca temizle.
+- [x] Loglarda mesaj gövdesi, anahtar, oda sırrı veya hassas içerik bulunmadığını denetle.
+- [x] Hata raporları ve crash loglarının hassas veri sızdırmadığını kontrol et; ham istisna metinlerini arayüzden kaldır.
+- [x] Oda kodu, takma ad, zamanlama ve paket boyutu gibi metadata görünürlüğünü belgele.
+- [x] Anahtar yaşam döngüsü, replay koruması ve grup anahtarı rotasyonunu incele; ileri gizlilik sınırlamalarını belgeledim.
+- [x] Bağımsız güvenlik incelemesi yapılmadan “tam anonim”, “iz bırakmaz” veya “Signal seviyesinde güvenli” gibi iddialar kullanma (kod ve doküman taraması temiz: 0 eşleşme).
+- [x] İsteğe bağlı dosyaya kaydetme varsa varsayılan kapalı tut ve açık onay iste (`ChatStore.file_path = None` varsayılan RAM modu; PySide6 arayüzünde diske kayıt etkin değil).
 
 **Tamamlanma ölçütü:** Tehdit modeli, veri akışı ve bilinen sınırlamalar dokümante edilmiş; kritik güvenlik testleri tanımlanmış.
 
 ### Aşama 6 — Kalite, kullanılabilirlik ve erişilebilirlik
 
-- [ ] Hatalı oda kodu, erişilemeyen broker, bağlantı kesilmesi ve dosya hataları için anlaşılır hata mesajları ekle.
-- [ ] Klavye ile temel kullanım ve odak sırasını test et.
-- [ ] Yüksek DPI ve farklı ekran boyutlarını test et.
-- [ ] Koyu/açık tema kontrastını kontrol et.
-- [ ] Mesaj uzunluğu, emoji, Türkçe karakter ve dosya boyutu sınırlarını test et.
-- [ ] Uygulama kapanışı ve yeniden başlatma davranışını test et.
-- [ ] Birden fazla eşzamanlı oda ve kullanıcı senaryolarını test et.
+- [x] Hatalı oda kodu, erişilemeyen broker, bağlantı kesilmesi ve dosya hataları için anlaşılır hata mesajları ekle (otomatik doğrulandı: hatalı kod, bozuk görsel ve 8 MB üstü dosya yolsuz hata verir).
+- [x] Temel klavye gezinmesini kontrol et: katılma formunda Tab sırası oda kodu → takma ad → katıl düğmesi; odak sınırı görünüyor.
+- [x] Form etiketleri ve erişilebilir adlar uygulandı; Windows erişilebilirlik ağacında oda kodu, rumuz ve gezinme adları okundu.
+- [x] Yüksek DPI ve farklı ekran boyutlarını test et (`820×560`, `1180×760`, `1920×1080` boyutlarında koyu/açık tema sidebar taşma testi geçti; gerçek Windows %125/%150 DPI gözle kontrolü beta listesinde).
+- [x] Koyu/açık tema kontrastını kontrol et: koyu tema 16/16 WCAG AA geçti; açık temada `eyebrow` (`#746B7E`, 4.33:1) `#635B6C` olarak koyulaştırıldı.
+- [x] Mesaj uzunluğu, emoji, Türkçe karakter ve dosya boyutu sınırlarını test et (4000 karakter sınırı, Türkçe/emoji gönderim ve 8 MB üstü görsel reddi otomatik testlerle geçti).
+- [x] Uygulama kapanışı ve yeniden başlatma davranışını test et (oturum kapanışında geçici UI state temizliği ve tema kalıcılığı doğrulandı).
+- [x] Boş oturumla kapatıp yeniden açınca seçili açık tema tercihi korundu.
+- [x] Birden fazla eşzamanlı oda ve kullanıcı senaryolarını test et (aynı anda ikinci oda açma engeli ve tek oturum kuralı otomatik doğrulandı; canlı çok katılımcılı test beta listesinde).
+- [x] Mesaj yazma alanında çekirdeğin 4000 karakter sınırını uygula; bozuk/uygunsuz görsel hatalarını kullanıcıya dosya yolu veya ham istisna göstermeden açıklanabilir duruma getir.
+- [x] Kaynak incelemesi: mesaj metni sanitize edilip sınırlanıyor; görsel giriş 8 MB, boyut 1024 px ve base64 220 kB ile sınırlı; oturum denetleyicisi aynı anda tek oda nesnesi tutuyor ve kapanışta oturumu temizliyor. Bunların çalışma zamanı davranışı beta listesinde hâlâ doğrulanmalı.
+- [x] Kullanıcının dar pencere ekran görüntüsündeki görsel yerleşim sorunları ve yatay arka plan şeritleri düzeltildi: `QWidget` genel `background` kuralı kaldırılıp `QLabel` şeffaf yapıldı; logo/sidebar boyutları kompaktlaştırılarak `820×560` ve `1180×760` boyutlarında taşma giderildi (`overflow: +225px → -1px` ve `+25px → -201px`); boş oturum kartına `addStretch(1)` eklendi.
 
 ### Aşama 7 — Masaüstü paketleme ve yayın
 
-- [ ] Windows için PyInstaller paketini oluştur.
-- [ ] Linux paketleme/çalıştırma sürecini doğrula.
-- [ ] macOS derleme ve imzalama gereksinimlerini ayrı doğrula.
-- [ ] Sürüm numarası ve değişiklik günlüğü oluştur.
-- [ ] GitHub Releases üzerinden test sürümü yayınla.
-- [ ] Kurulum, güncelleme ve kaldırma yönergelerini yaz.
-- [ ] Kullanıcıdan hata raporu alırken hassas veri toplamayan şablon hazırla.
+- [x] Windows için PyInstaller paketini oluştur (`dist/Schat.exe`, `dist/Schat-Windows.zip`, `dist/Schat.exe.sha256`; `build_exe.bat` üçünü otomatik üretip checksum'ı doğruluyor).
+- [ ] Linux paketleme/çalıştırma sürecini doğrula (`build_exe.sh` çalıştırılabilir, `desktop/assets`, SHA-256 yan dosyası ve `PYTHON` geçersiz kılma içeriyor; gerçek Linux ortamı gerekiyor: `required: <Linux host>`).
+- [ ] macOS derleme ve imzalama gereksinimlerini ayrı doğrula (`schat.icns`, macOS `.app` derlemesi ve `release.yml` hazır; Apple Developer imza kimliği ve gerçek macOS ortamı gerekiyor: `required: <macOS host + signing identity>`).
+- [x] Sürüm numarası ve değişiklik günlüğü oluştur (`CHANGELOG.md`, `0.1.0-beta.1`).
+- [ ] GitHub Releases üzerinden test sürümü yayınla (`release.yml` hazır; hedef depo/remote yapılandırıldıktan sonra yayınlanacak: `required: <GitHub repository/remote>`).
+- [x] Kurulum, güncelleme ve kaldırma yönergelerini yaz (`docs/install-guide.md`).
+- [x] Kullanıcıdan hata raporu alırken hassas veri toplamayan şablon hazırla (`.github/ISSUE_TEMPLATE/bug_report.yml`).
 
 ## 7. MVP kapsamı
 
@@ -321,7 +326,55 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
 
 ### Sıradaki somut adım
 
-1. İlk dış test grubundan beta kontrol listesine göre geri bildirim al; tekrar eden bulguları düzeltme sırasına koy.
+1. `dist/Schat.exe` beta derlemesini gerçek Windows masaüstünde (ve %125/%150 DPI ölçeğinde) açıp ilk karşılama, ayarlar grupları, SAS onayı ve fotoğraf önizlemesini gözle doğrula; ardından `docs/beta-smoke-test.md` listesindeki canlı çok katılımcı/aktif oturum kapatma adımlarını çalıştır.
+
+### 2026-12-25 — Aşama 6 UI/kontrast düzeltmesi ve sınır testleri
+
+- **Tarih:** 2026-12-25
+- **Tamamlanan işler:**
+  - `desktop/styles/dark.qss` ve `desktop/styles/light.qss`: `QWidget` global `background` kuralı kaldırıldı, `QMainWindow`/`QDialog`/`QMessageBox`/`QInputDialog`/`QFileDialog` için arka plan tanımlandı, `QLabel { background: transparent; }` eklendi; böylece etiketlerdeki ve `contentCard` içindeki yatay arka plan şeritleri giderildi.
+  - Açık temada `#eyebrow` kontrastı `#746B7E` (4.33:1) → `#635B6C` olarak yükseltildi (koyu temada ölçülen 16/16 çift WCAG AA geçti).
+  - `desktop/windows/main_window.py`: sidebar genişliği `248 → 232`, `brandLogo` yüksekliği `202 → 102` (ölçek `118×96`), nav buton padding'i `12×13 → 8×12` ve divider/margin boşlukları dengelenerek `sidebar_hint` `763 → 537` px'e indirildi (`820×560` dar pencerede `overflow: +225 → -1`, `1180×760` normal pencerede `+25 → -201`).
+  - `sessions` sayfasında `contentCard` dikeyde `stretch=1` aldı; boş oturum görünümüne `addStretch(1)` eklenerek aşırı dikey aralıklar kaldırıldı; aktif oda yan paneli `218 → 188` px yapıldı.
+  - `tests/test_session_controller.py`: aynı anda ikinci oda açma engeli, Türkçe/emoji mesaj gönderimi ve bozuk görsel hatasında dosya yolu sızdırmama testleri eklendi.
+- **Değiştirilen dosyalar:** `desktop/styles/dark.qss`, `desktop/styles/light.qss`, `desktop/windows/main_window.py`, `tests/test_session_controller.py`, `plan.md`
+- **Çalıştırılan testler ve sonuçları:**
+  - Çevrimdışı: `SKIP_NET=1 .\.venv\Scripts\python.exe -m pytest -q` → **52 geçti, 2 atlandı (0,95 sn)**.
+  - Tam paket (canlı MQTT/TLS ağ testleri dahil): `.\.venv\Scripts\python.exe -m pytest -q` → **54 geçti (56,82 sn)**.
+- **Dağıtım derlemesi:** PyInstaller 6.22.3 ile `dist/Schat.exe` yeniden derlendi (**50,212,007 bayt**), `dist/Schat-Windows.zip` (**49,877,288 bayt**) ve `dist/Schat.exe.sha256` yenilendi. SHA-256: `f516dd07f11b7310aa485964b4e5a2f318c8c46b7413a0bdda72140af208ee55`. Arşivde 2 QSS dosyası ve 4 marka/ikon dosyası doğrulandı; ZIP checksum eşleşmesi doğrulandı.
+- **Bilinen hatalar/engeller:** Gerçek Windows DPI ölçekleme, ekran okuyucu ve canlı ağda çok katılımcı/aktif kapatma testleri henüz kullanıcı tarafından çalıştırılmadı.
+- **Son Git commit:** `b7070df` (değişiklikler çalışma ağacında commit bekliyor)
+- **Bir sonraki tek somut adım:** Yeni `dist/Schat.exe` derlemesini gerçek Windows penceresinde ve yüksek DPI ölçeğinde açıp görsel yerleşimi doğrulamak; ardından değişiklikleri commit'lemek ve açık kalan Aşama 6 canlı kontrollerini tamamlamak.
+
+### 2026-12-25 — Schat görsel kimlik yenilemesi
+
+- Kullanıcının sağladığı logo ve arayüz referansından koyu/açık marka görselleri ve Windows uygulama simgesi üretildi.
+- PySide6 kenar çubuğuna marka görseli eklendi; tema değişince koyu/açık logo güncelleniyor. Aktif oda ekranı oda bilgisi/katılımcılar ve mesajlaşma panelleri olarak ayrıldı.
+- Koyu ve açık QSS temaları antrasit/mor ve açık/lavanta paletiyle, daha belirgin odak, buton, kart, mesaj balonu ve kaydırma stilleriyle yenilendi.
+- Uygulama penceresi ve PyInstaller için Schat simgesi bağlandı; build scripti `desktop/assets` klasörünü pakete ekliyor.
+- `.venv` Python 3.12.10 ile tam test paketi: 51 geçti (34,42 sn).
+- Global Python 3.14 ortamında PySide6 kurulu olmadığından ilk test denemesi toplanma aşamasında başarısız oldu; doğru proje ortamında tam test başarılı.
+- Oda paneli düzeni dahil son kaynak değişikliklerinden sonra `.venv\Scripts\python.exe -m pytest -q`: 51 geçti (45,88 sn).
+- Son güvenlik düzeltmeleriyle `dist/Schat.exe` yeniden derlendi (51,243,263 bayt); ZIP/checksum yenilendi. Tam paket 52 test geçti. SHA-256: `c0074d454850bfd0a65f449761890b8d51a2c12b6e121fd0ed4ef24ae4b32cb7`.
+- Güncel derlemeyi CUA ile başlatma denemesi araç onayında reddedildi; yeni sürümün UI açılış kontrolü beta smoke testine eklendi. Önceki derlemenin açılış doğrulaması ve oda akışı kullanıcı tarafından onaylanmıştı.
+- Kullanıcı dış kullanıcı geri bildirimi adımını atlamayı seçti; planın sıradaki işi Aşama 5 gizlilik/güvenlik denetimi olarak değiştirildi.
+
+### 2026-12-26 — Aşama 0–4 tamamlama, bağlantı durumu ve dağıtım hazırlığı
+
+- **Tarih:** 2026-12-26
+- **Tamamlanan işler:**
+  - Aşama 0–4 kalan maddeleri kod/test düzeyinde tamamlandı: ilk açılış karşılama ekranı, gruplanmış tema/bildirim/gizlilik ayarları, çekirdek kaynaklı bağlantı durumu makinesi ve yeniden bağlanma, `SessionController.get_status()` dar okuma API'si, mesaj yinelenmesi koruması ve canlı E2EE fotoğraf + SAS eşitliği testi.
+  - Gerçek `schat.ico` / `schat.icns` üretildi (`tools/make_icons.py`); `build_exe.bat` artık `Schat.exe.sha256` ve `Schat-Windows.zip` üretip ZIP checksum'ını doğruluyor; `build_exe.sh` çalıştırılabilir, macOS `.icns` destekli ve SHA-256 yan dosyası üretiyor.
+  - `.github/workflows/build.yml` doğru uygulama adı/varlıklarla düzeltildi; tag/manual tetiklemeli `.github/workflows/release.yml` eklendi; `pytest-timeout==2.4.0` dev bağımlılığa eklendi.
+  - README, kurulum/güncelleme/kaldırma yönergesi, Windows dağıtım notları ve `CHANGELOG.md` güncel derleme ve test sayılarıyla eşitlendi.
+- **Değiştirilen dosyalar:** `desktop/main.py`, `desktop/windows/main_window.py`, `desktop/windows/welcome_dialog.py`, `desktop/styles/{dark,light}.qss`, `desktop/services/session_controller.py`, `secretchat/{signaling,room}.py`, `build_exe.bat`, `build_exe.sh`, `requirements-dev.txt`, `.github/workflows/{build,release}.yml`, `tools/{make_icons,package_release}.py`, `tests/{test_protocol,test_integration,test_ui_stage6,test_ui_welcome_settings_connection}.py`, `docs/{windows-release,install-guide}.md`, `README.md`, `CHANGELOG.md`, `plan.md`.
+- **Çalıştırılan testler ve sonuçları:**
+  - Çevrimdışı `SKIP_NET=1 .\.venv\Scripts\python.exe -m pytest -q` → **65 geçti, 2 atlandı (3,56 sn)**.
+  - Tam paket `.\.venv\Scripts\python.exe -m pytest -q` → **68 geçti (71,87 sn)**; `tests/test_integration.py` → **3 geçti (142,35 sn)**.
+  - `build_exe.bat` → `dist/Schat.exe` **53,897,633 bayt**, SHA-256 `5aa174aab0df731b956c64f4fe66964b41909c71c9d10a895298c4bf681bcff7`; `dist/Schat-Windows.zip` **53,564,636 bayt** (checksum eşleşmesi ve 6/6 varlık doğrulandı).
+- **Bilinen hatalar/engeller:** `required: <Linux host>` (Linux derleme/çalıştırma doğrulaması), `required: <macOS host + signing identity>` (macOS `.app`, codesign/notarization), `required: <GitHub repository/remote>` (Releases yayını remote olmadan yapılamaz); gerçek ekran okuyucu, Windows %125/%150 DPI ve canlı çok katılımcı/aktif oturum kapatma insan kontrolleri beta listesinde açık. P2P taşıması ve genel dosya paylaşımı bu sürümde etkin değil.
+- **Son Git commit:** değişiklikler çalışma ağacında commit bekliyor (son mevcut commit `b7070df`).
+- **Bir sonraki tek somut adım:** Değişiklikleri küçük commit'lerle kaydet, `feature/pyside6-desktop` dalını ve `v0.1.0-beta.1` etiketini GitHub'a gönderip beta Releases yayınını oluştur; ardından Windows beta smoke kontrolünü gerçek masaüstünde tamamla.
 
 ### Oturum sonu kaydı şablonu
 

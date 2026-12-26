@@ -10,7 +10,7 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 - Ürün ücretsiz ve açık kaynak kalacak; temel iletişim ve güvenlik özellikleri ücret duvarına konmayacak.
 - Kalıcı kişiler, kaydedilen mesajlar ve varsayılan sohbet arşivi olmayacak. Mesajlar varsayılan olarak bellekte tutulacak.
 - Sol navigasyon: Aktif oturumlar, Yeni oda oluştur, Odaya katıl, Güvenlik durumu, Bağlantı durumu, Ayarlar ve Hakkında.
-- Logo gerektiğinde kullanıcıdan istenecek; o zamana kadar geçici logo kullanılmayacak.
+- Kullanıcının verdiği logo ve arayüz referansları yeni Schat görsel kimliğinin kaynağıdır; uygulama varlıklarına işlendi.
 
 ## Devralınan durum
 
@@ -37,4 +37,4 @@ Bu not, Schat ile ilgili son iki sohbetten bu çalışma alanına taşınan kara
 
 ## Sonraki adım
 
-Sıradaki adım, ilk dış test grubundan beta kontrol listesine göre geri bildirim almak ve tekrar eden bulguları sıralamak. Logo, görsel kimlik uygulama aşamasına gelene kadar bekleyecek.
+Gizlilik/güvenlik denetimi ve raporu tamamlandı; dış beta geri bildirimi adımı kullanıcı kararıyla atlandı. Kullanıcı masaüstü kontrol aracını ayarladı. Güncel Schat'ta normal boyutta form erişilebilir adları ve klavye Tab sırası/odak çerçevesi kontrol edildi; açık/koyu tema geçişi ve boş oturum sonrası açık tema tercihi yeniden açılışta korundu. Aktif oturum/ağ, ekran okuyucu uygulaması ve yüksek DPI kontrolleri açık. Kullanıcının dar pencere ekran görüntüsündeki logo/nav/yerleşim sorunu ve görünen yatay arka plan şeritleri sonraki toplu UI düzeltmesine bırakıldı.

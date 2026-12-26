@@ -1,4 +1,4 @@
-# 🔐 SecretChat
+# 🔐 Schat
 
 Farklı şehirlerdeki / ağlardaki kullanıcıların **modemden port açmadan**, **VPN kurmadan**,
 uçtan uca şifreli (E2EE) sohbet etmesini sağlayan masaüstü uygulaması.
@@ -21,7 +21,7 @@ uçtan uca şifreli (E2EE) sohbet etmesini sağlayan masaüstü uygulaması.
 | Gizli rumuz | Kullanıcı adı boş bırakılırsa otomatik `sıfat nesne sayı` rumuzu (örn. `mavi bulut 1923`) |
 | Fotoğraf gönderimi | JPEG/PNG/GIF/WebP/BMP seçimi, E2EE şifreli aktarım ve balon içi önizleme |
 | Mesaj işlemleri | Kendi metin mesajını düzenleme/silme; E2EE ile odaya yayınlama |
-| Görünüm | PySide6 koyu/açık tema; seçim cihazda saklanır |
+| Görünüm | Schat mor/siyah görsel kimliği; koyu/açık tema tercihi cihazda saklanır |
 | Oturum | Aktif katılımcılar ve relay durumu; geçmiş görüşme listesi yok |
 | Modern GUI | PySide6 masaüstü arayüzü, Windows/Linux/macOS hedefi |
 
@@ -68,22 +68,23 @@ PySide6 arayüz geçişini çalıştırmak için:
 .\.venv\Scripts\python.exe -m desktop.main
 ```
 
-Oda oluşturma/katılma, SAS doğrulama, metin ve fotoğraf paylaşımı, mesaj düzenleme/silme ve katılımcı listesi yeni arayüze bağlandı. P2P taşıma yolu henüz etkin değildir; mevcut bağlantı MQTT/TLS relay kullanır.
+Oda oluşturma/katılma, SAS doğrulama, metin ve fotoğraf paylaşımı, mesaj düzenleme/silme, katılımcı listesi, bağlantı durumu (bağlanıyor/bağlandı/yeniden bağlanıyor/kesildi), ilk açılış karşılama ekranı ve gruplanmış tema/bildirim/gizlilik ayarları arayüze bağlandı. P2P taşıma yolu henüz etkin değildir; çekirdekten okunan bağlantı yolu MQTT/TLS relay olarak gösterilir.
 
-Gereksinim: Python 3.10+ (`requirements.txt` içinde `Pillow` da bulunur — fotoğraf önizlemeleri için)
+Gereksinim: Python 3.12 (`requirements-lock.txt` ile kilitlidir; `Pillow` fotoğraf önizlemeleri için)
 
 ## .exe / tek dosya derleme
 
 ```bash
 # Windows
-build_exe.bat          # → dist\Schat.exe
+build_exe.bat          # → dist\Schat.exe, dist\Schat.exe.sha256, dist\Schat-Windows.zip
 
 # Linux / macOS
-chmod +x build_exe.sh && ./build_exe.sh   # → dist/Schat
+chmod +x build_exe.sh && ./build_exe.sh   # → dist/Schat (Linux), dist/Schat.app (macOS) + .sha256
 ```
 
 Çıkan tek dosyayı herkese dağıtabilirsiniz; karşı taraf Python kurmadan çift tıklar.
-Windows derlemesi ve dağıtım bilgileri için [`docs/windows-release.md`](docs/windows-release.md) dosyasına bakın.
+Windows derlemesi ve dağıtım bilgileri için [`docs/windows-release.md`](docs/windows-release.md),
+diğer platformlar ve kaldırma adımları için [`docs/install-guide.md`](docs/install-guide.md) dosyalarına bakın.
 
 ## Kullanım
 
@@ -110,7 +111,9 @@ desktop/
   main.py                # uygulama başlatma ve tema tercihi
   services/session_controller.py # Qt sinyalleriyle Host/Client adaptörü
   windows/main_window.py # uygulama penceresi ve ekranlar
+  windows/welcome_dialog.py # ilk açılış karşılama ve gizlilik ekranı
   styles/                # koyu/açık QSS temaları
+  assets/                # Schat marka görselleri ve uygulama simgesi
 secretchat/
   config.py              # sabitler (broker, kod uzunluğu, zaman aşımları, medya limitleri)
   crypto.py              # X25519, HKDF, AES-GCM, ECIES, Ed25519, SAS
@@ -124,6 +127,8 @@ secretchat/
   nicknames.py           # otomatik gizli rumuz üretimi
 tests/                   # kripto, protokol, oturum, depolama ve güvenlik testleri
 tools/debug_handshake.py # el sıkışma izleme aracı
+tools/make_icons.py      # gerçek .ico/.icns üretimi
+tools/package_release.py # SHA-256 yan dosyası ve Windows ZIP paketi
 ```
 
 ## Sınırlar ve notlar
