@@ -2,6 +2,7 @@ name: Build
 on:
   push:
   pull_request:
+  workflow_dispatch:
 jobs:
   test-and-build:
     strategy:
@@ -18,4 +19,20 @@ jobs:
       - run: python -m pytest tests -q
         env:
           SKIP_NET: '1'
-      - run: python -m PyInstaller --name SecretChat --onefile --windowed --clean --noconfirm main.py
+      - name: Build Windows executable
+        if: runner.os == 'Windows'
+        run: ./build_exe.bat
+      - name: Build Linux executable
+        if: runner.os == 'Linux'
+        run: ./build_exe.sh
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: schat-${{ runner.os }}
+          path: |
+            dist/Schat.exe
+            dist/Schat.exe.sha256
+            dist/Schat-Windows.zip
+            dist/Schat
+            dist/Schat.sha256
+          if-no-files-found: error

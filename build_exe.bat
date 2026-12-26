@@ -1,7 +1,7 @@
 @echo off
 rem ============================================================
-rem  SecretChat - SecretChat.exe derleme scripti (Windows)
-rem  Kullanim: build_exe.bat  (once requirements.txt kurulu olmali)
+rem  Schat - Schat.exe derleme scripti (Windows)
+rem  Kullanim: build_exe.bat  (once requirements-dev.txt kurulu olmali)
 rem ============================================================
 setlocal
 cd /d "%~dp0"
@@ -21,12 +21,17 @@ python -m PyInstaller ^
     --clean ^
     --noconfirm ^
     --add-data "desktop\styles;desktop\styles" ^
+    --add-data "desktop\assets;desktop\assets" ^
+    --icon "desktop\assets\schat.ico" ^
     main.py
 
 if errorlevel 1 goto :error
 
+echo [4/4] SHA-256 ve Windows ZIP paketi olusturuluyor...
+python tools\package_release.py || goto :error
+
 echo.
-echo  BASARILI: dist\Schat.exe
+echo  BASARILI: dist\Schat.exe, dist\Schat.exe.sha256, dist\Schat-Windows.zip
 echo  Cift tiklayarak calistirabilirsin.
 goto :eof
 

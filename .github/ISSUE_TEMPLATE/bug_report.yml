@@ -1,0 +1,53 @@
+name: Hata raporu
+description: Hassas sohbet içeriği paylaşmadan bir Schat sorununu bildirin.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Gizlilik uyarısı:** Oda kodu, SAS kodu, mesaj metni, fotoğraf, rumuz, ekran görüntüsü veya kişisel dosya yolu **paylaşmayın**.
+  - type: input
+    id: version
+    attributes:
+      label: Sürüm / SHA-256
+      description: Kullanılan sürüm numarası veya `Schat.exe` SHA-256 değeri.
+      placeholder: "0.1.0-beta.1"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: İşletim sistemi
+      placeholder: "Windows 11 24H2"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Tekrarlama adımları
+      placeholder: |
+        1. Uygulamayı aç
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Beklenen davranış
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Görünen davranış
+      description: Yalnızca özel bilgi içermeyen hata metnini yapıştırın.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Gizlilik kontrolü
+      options:
+        - label: Bu raporda oda kodu, SAS kodu, mesaj, fotoğraf veya kişisel dosya yolu bulunmadığını doğruluyorum.
+          required: true

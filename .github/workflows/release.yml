@@ -1,0 +1,33 @@
+name: Release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (for example v0.1.0-beta.1)'
+        required: true
+permissions:
+  contents: write
+jobs:
+  windows-beta:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12.8'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest tests -q
+        env:
+          SKIP_NET: '1'
+      - run: ./build_exe.bat
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" `
+            dist/Schat.exe dist/Schat.exe.sha256 dist/Schat-Windows.zip `
+            --prerelease --generate-notes --title "Schat $RELEASE_TAG"
