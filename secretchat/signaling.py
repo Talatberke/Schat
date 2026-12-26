@@ -40,20 +40,37 @@ if config.CUSTOM_BROKER:
     BROKERS.insert(0, (config.CUSTOM_BROKER, config.CUSTOM_BROKER_PORT, True))
 
 StatusCb = Optional[Callable[[str], None]]
+StateCb = Optional[Callable[[str, str], None]]  # (state, detail)
 MessageCb = Optional[Callable[[str, bytes], None]]  # (topic, payload)
+
+STATE_CONNECTING = "connecting"
+STATE_CONNECTED = "connected"
+STATE_RECONNECTING = "reconnecting"
+STATE_DISCONNECTED = "disconnected"
+RECONNECT_BACKOFF = (1.0, 2.0, 4.0, 8.0, 16.0, 30.0)
 
 
 class SignalingChannel:
     """TLS'li MQTT kanalı; topic'lere abone olur, zarf yayınlar."""
 
-    def __init__(self, status_cb: StatusCb = None, topics: Tuple[str, ...] = ()):
+    def __init__(self, status_cb: StatusCb = None, topics: Tuple[str, ...] = (),
+                 state_cb: StateCb = None, reconnect: bool = True,
+                 backoff: Tuple[float, ...] = RECONNECT_BACKOFF):
         self.status_cb = status_cb
+        self.state_cb = state_cb
+        self.reconnect = reconnect
+        self.backoff = backoff
         self.topics = list(topics)
         self._client = None
         self._lock = threading.Lock()
+        self._state_lock = threading.Lock()
         self._connected = threading.Event()
+        self._intentional_stop = threading.Event()
+        self._reconnect_thread: Optional[threading.Thread] = None
         self.broker_index = random.randrange(len(BROKERS))
         self.connected = False
+        self.state = STATE_DISCONNECTED
+        self._broker: Optional[Tuple[str, int, bool]] = None
         # Gelen zarflar paho'nun ağ thread'ini BLOKLAMADAN işlenir:
         # on_message sınırlı kuyruğa (bounded queue) ekler, worker thread dağıtır (DoS koruması).
         self._inbox: "queue.Queue[Tuple[str, bytes]]" = queue.Queue(maxsize=config.MAX_INBOX_SIZE)
@@ -94,13 +111,15 @@ class SignalingChannel:
 
         for idx in order:
             host, port, tls = BROKERS[idx]
-            if self._try_connect(host, port, tls, timeout):
+            if self._try_connect(host, port, tls, timeout, state=STATE_CONNECTING):
                 self.broker_index = idx
                 return True
+        self._set_state(STATE_DISCONNECTED, "bağlanılamadı")
         return False
 
-    def _try_connect(self, host: str, port: int, tls: bool, timeout: float) -> bool:
-        self._set_status(f"Bağlanıyor: {host}:{port} ...")
+    def _try_connect(self, host: str, port: int, tls: bool, timeout: float,
+                     state: str = STATE_CONNECTING) -> bool:
+        self._set_state(state, f"{host}:{port}")
         client = self._make_client()
         try:
             if config.CUSTOM_BROKER and host == config.CUSTOM_BROKER \
@@ -115,19 +134,24 @@ class SignalingChannel:
                 client.tls_set_context(ctx)
                 client.tls_insecure_set(False)
             client.connect(host, port, keepalive=30)
+            with self._lock:
+                self._broker = (host, port, tls)
             client.loop_start()
             if not self._connected.wait(timeout):
+                with self._lock:
+                    self._broker = None
                 client.loop_stop()
                 try:
                     client.disconnect()
                 except Exception:
                     pass
                 return False
-            self._client = client
-            self.connected = True
+            with self._lock:
+                self._client = client
+                self.connected = True
             return True
-        except Exception as exc:
-            self._set_status(f"{host} başarısız: {exc}")
+        except Exception:
+            self._set_status("Sinyalleşme sunucusuna bağlanılamadı.")
             try:
                 client.loop_stop()
                 client.disconnect()
@@ -137,11 +161,17 @@ class SignalingChannel:
 
     def stop(self) -> None:
         """Kanalı kapat."""
+        self._intentional_stop.set()
         self._dispatch_stop.set()
         with self._lock:
             client = self._client
             self._client = None
             self.connected = False
+            self._broker = None
+        self._set_state(STATE_DISCONNECTED, "kapatıldı")
+        reconnect_thread = self._reconnect_thread
+        if reconnect_thread is not None and reconnect_thread is not threading.current_thread():
+            reconnect_thread.join(timeout=1.0)
         if client is not None:
             try:
                 client.disconnect()
@@ -149,6 +179,15 @@ class SignalingChannel:
             except Exception:
                 pass
         self._connected.clear()
+        self.on_message = None
+        self.topics.clear()
+        if self._dispatch_thread is not threading.current_thread():
+            self._dispatch_thread.join(timeout=1.0)
+        while True:
+            try:
+                self._inbox.get_nowait()
+            except queue.Empty:
+                break
 
     # ------------------------------------------------------------- callbacks
 
@@ -163,11 +202,59 @@ class SignalingChannel:
                 pass
         self._connected.set()
         self._set_status("broker'a bağlandı")
+        with self._lock:
+            broker = self._broker
+        self._set_state(STATE_CONNECTED, f"{broker[0]}:{broker[1]}" if broker else "broker")
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties=None):
-        self.connected = False
+        with self._lock:
+            if client is not None and self._client is not None and client is not self._client:
+                return  # eski istemcinin geç kalan kesilme olayı
+            was_connected = self.connected
+            self.connected = False
         self._connected.clear()
+        if self._intentional_stop.is_set():
+            self._set_state(STATE_DISCONNECTED, "kapatıldı")
+            return
         self._set_status("broker bağlantısı kesildi")
+        if was_connected and self.reconnect and self._spawn_reconnect():
+            return
+        self._set_state(STATE_DISCONNECTED, "bağlantı kesildi")
+
+    def _spawn_reconnect(self) -> bool:
+        with self._lock:
+            if self._intentional_stop.is_set():
+                return False
+            if self._reconnect_thread is not None and self._reconnect_thread.is_alive():
+                return True
+            self._reconnect_thread = threading.Thread(
+                target=self._reconnect_loop, name="schat-reconnect", daemon=True
+            )
+            self._reconnect_thread.start()
+            return True
+
+    def _reconnect_loop(self) -> None:
+        """Beklenmeyen kopmada üstel geri çekilmeyle yeniden bağlan."""
+        for delay in self.backoff:
+            if self._intentional_stop.wait(delay):
+                return
+            with self._lock:
+                old_client = self._client
+                self._client = None
+                self.connected = False
+                broker = self._broker or BROKERS[self.broker_index]
+            if old_client is not None:
+                try:
+                    old_client.loop_stop()
+                    old_client.disconnect()
+                except Exception:
+                    pass
+            self._set_state(STATE_RECONNECTING, f"yeniden denenecek ({delay:.0f} sn)")
+            if self._try_connect(broker[0], broker[1], broker[2], timeout=6.0,
+                                 state=STATE_RECONNECTING):
+                self._set_status("Bağlantı yeniden kuruldu.")
+                return
+        self._set_state(STATE_DISCONNECTED, "yeniden bağlanılamadı")
 
     def _on_message(self, client, userdata, msg):
         # Ağ thread'inde asla ağır çalışma yapma; sınırlı kuyruğa at ve dön.
@@ -186,8 +273,8 @@ class SignalingChannel:
             if self.on_message:
                 try:
                     self.on_message(topic, payload)
-                except Exception as exc:
-                    logger.debug("Zarf dağıtımında hata: %s", exc)
+                except Exception:
+                    logger.debug("Zarf dağıtımında hata")
 
     # ------------------------------------------------------------- pub / sub
 
@@ -200,8 +287,8 @@ class SignalingChannel:
             for topic in self.topics:
                 try:
                     client.subscribe(topic, qos=1)
-                except Exception as exc:
-                    logger.debug("Topic abone hatası (%s): %s", topic, exc)
+                except Exception:
+                    logger.debug("Topic abone hatası")
 
     def publish(self, topic: str, payload: Dict[str, Any] | bytes) -> bool:
         """QoS 1 yayını yerel MQTT istemcisi kuyruğa aldıysa True döndür."""
@@ -217,8 +304,8 @@ class SignalingChannel:
             # thread'inden çağrılabileceğimiz için BEKLEMEYIZ (deadlock riski).
             info = client.publish(topic, data, qos=1)
             return getattr(info, "rc", 1) == 0
-        except Exception as exc:
-            logger.debug("Yayınlama hatası (%s): %s", topic, exc)
+        except Exception:
+            logger.debug("Yayınlama hatası")
             return False
 
     # ------------------------------------------------------------- misc
@@ -231,6 +318,15 @@ class SignalingChannel:
                 self.status_cb(text)
             except Exception:
                 pass
+
+    def _set_state(self, state: str, detail: str) -> None:
+        with self._state_lock:
+            self.state = state
+        if self.state_cb:
+            try:
+                self.state_cb(state, detail)
+            except Exception:
+                logger.debug("bağlantı durumu callback hatası")
 
 
 def topic_for(code: str, suffix: str) -> str:

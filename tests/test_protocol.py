@@ -81,6 +81,27 @@ def test_full_handshake_crypto_flow():
     assert crypto.aesgcm_decrypt(room_key, blob) == b"selam"
 
 
+def test_duplicate_data_envelope_is_delivered_once():
+    """Aynı DATA zarfı tekrar oynatıldığında mesaj yinelenmez."""
+    host = Host("kurucu")
+    peer_priv, peer_pub = crypto.generate_signing_keypair()
+    host.room_key = b"\x7c" * 32
+    host.member_pubs["ayse"] = peer_pub
+    received = []
+    host.on_message = lambda sender, text, system: received.append((sender, text, system))
+    raw = messages.make_chat_payload("ayse", "selam").encode("utf-8")
+    blob = crypto.aesgcm_encrypt(host.room_key, raw)
+    env = messages.new_envelope(
+        messages.DATA,
+        blob=crypto.b64e(blob),
+        sid=crypto.b64e(peer_pub),
+        sig=crypto.b64e(crypto.sign(peer_priv, raw)),
+    )
+    host._on_data(env)
+    host._on_data(env)
+    assert received == [("ayse", "selam", False)]
+
+
 def test_group_key_requires_transcript_signature_and_both_approvals():
     host = Host("kurucu")
     client_priv, client_pub = crypto.generate_signing_keypair()

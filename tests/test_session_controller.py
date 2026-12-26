@@ -81,8 +81,48 @@ def test_shutdown_clears_active_room(monkeypatch) -> None:
     controller = service.SessionController()
     controller.create_room("berke")
     room = controller.room
+    stopped = []
+    controller.session_stopped.connect(lambda: stopped.append(True))
 
     controller.shutdown()
 
     assert controller.room is None
     assert room is not None
+    assert stopped == [True]
+
+
+def test_cannot_open_second_room_while_active(monkeypatch) -> None:
+    _run_inline(monkeypatch)
+    monkeypatch.setattr(service, "Host", FakeHost)
+    controller = service.SessionController()
+    statuses = []
+    controller.status_changed.connect(statuses.append)
+
+    controller.create_room("berke")
+    controller.create_room("berke2")
+
+    assert statuses == ["Önce açık oturumdan ayrılın."]
+    assert isinstance(controller.room, FakeHost)
+
+
+def test_turkish_emoji_and_invalid_image_error_hides_path(monkeypatch, tmp_path) -> None:
+    _run_inline(monkeypatch)
+    monkeypatch.setattr(service, "Host", FakeHost)
+    controller = service.SessionController()
+    statuses = []
+    sent = []
+    controller.status_changed.connect(statuses.append)
+    controller.message_send_finished.connect(lambda *args: sent.append(args))
+
+    controller.create_room("berke")
+    text = "Merhaba şğıüöç ŞĞİÜÖÇ 🔒"
+    controller.send_message(text)
+    assert sent == [(text, True, "msg-1", "berke")]
+
+    bad_file = tmp_path / "bozuk_goruntu.png"
+    bad_file.write_bytes(b"not-an-image")
+    controller.send_image(str(bad_file), "")
+
+    assert statuses
+    assert "Fotoğraf gönderilemedi" in statuses[-1]
+    assert str(tmp_path) not in statuses[-1]

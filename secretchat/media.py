@@ -107,7 +107,7 @@ def prepare_image(path: str, caption: str = "") -> Dict[str, object]:
     except ValueError:
         raise
     except Exception as exc:
-        raise ValueError(f"Görüntü işlenemedi: {exc}") from exc
+        raise ValueError("Görüntü işlenemedi; geçerli bir resim dosyası seçin.") from exc
 
     b64 = base64.b64encode(raw).decode("ascii")
     max_b64 = _cfg("IMAGE_MAX_B64_LEN", 220_000)

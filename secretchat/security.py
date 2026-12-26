@@ -79,3 +79,8 @@ class KeyedRateLimiter:
     def remove(self, key: str) -> None:
         with self._lock:
             self._limiters.pop(key, None)
+
+    def clear(self) -> None:
+        """Oturum kapanınca eş anahtarlarını bellekten bırak."""
+        with self._lock:
+            self._limiters.clear()

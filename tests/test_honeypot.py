@@ -12,6 +12,7 @@ Kapsadıkları:
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
 import pytest
 
@@ -93,16 +94,33 @@ def test_blacklist_ttl_and_sweep():
 
 
 def test_admin_log_written(tmp_path):
-    honeypot.alert("unit-test", "deneme alarmı", ban_key="sess-1")
-    from pathlib import Path
+    sensitive_detail = "room=AB12C nick=berke sid=public-key-marker"
+    honeypot.alert("honeypot-join-input", sensitive_detail, ban_key="session-key-marker")
     log = Path(config.LOG_DIR) / config.HONEYPOT_LOG_NAME
     assert log.exists()
     content = log.read_text(encoding="utf-8")
-    assert "unit-test" in content and "deneme alarmı" in content
+    assert "honeypot-join-input" in content
+    assert sensitive_detail not in content
+    assert "session-key-marker" not in content
     # kara listeye alındı
-    assert honeypot.is_banned("sess-1")
+    assert honeypot.is_banned("session-key-marker")
     # RAM alarm listesi
-    assert any(a["event"] == "unit-test" for a in honeypot.recent_alerts())
+    alerts = honeypot.recent_alerts()
+    assert any(a["event"] == "honeypot-join-input" for a in alerts)
+    assert all("detail" not in a and "ban_key" not in a for a in alerts)
+
+
+def test_signaling_stop_drops_queued_envelopes():
+    channel = signaling.SignalingChannel(topics=("sc/private/room/data",))
+    channel.on_message = lambda *_args: None
+    channel._dispatch_stop.set()
+    channel._inbox.put_nowait(("sc/private/room/data", b"encrypted-envelope"))
+
+    channel.stop()
+
+    assert channel._inbox.empty()
+    assert channel.on_message is None
+    assert channel.topics == []
 
 
 # ---------------------------------------------------------------- oda kodu / topic
@@ -150,12 +168,19 @@ def test_room_key_is_random_not_code_derived():
 
 def test_stop_clears_session_secrets():
     h = Host("kurucu")
+    host_private_key = h.id_priv
     h.stop()
     assert h.room_key is None
     assert h.eph_priv is None
+    assert h.id_priv is None and host_private_key is not None
+    assert h.room_code == ""
     c = Client("katilan", "3K7QX")
+    client_private_key = c.id_priv
     c.stop()
     assert c.room_key is None and c.eph_priv is None
+    assert c.id_priv is None and client_private_key is not None
+    assert c.nonce is None and c.sas == "" and c.transcript is None
+    assert c.room_code == ""
 
 
 def test_data_signature_required_and_verified():
@@ -334,5 +359,8 @@ def test_decoy_room_rejects_and_logs_without_banning():
         assert not honeypot.is_banned(crypto.b64e(pub))
         alerts = honeypot.recent_alerts()
         assert any(a["event"] == "decoy-join-attempt" for a in alerts)
+        log = (Path(config.LOG_DIR) / config.HONEYPOT_LOG_NAME).read_text(encoding="utf-8")
+        assert decoy.room_code not in log
+        assert "sistemci" not in log and "avci" not in log
     finally:
         decoy.stop()

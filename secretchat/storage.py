@@ -48,8 +48,8 @@ class ChatStore:
                         with open(self.file_path, "a", encoding="utf-8") as fh:
                             fh.write("\n".join(self._memory) + "\n")
                         self._memory = []
-                    except OSError as exc:
-                        logger.error("Kayıt dosyasına boşaltma hatası (%s): %s", self.file_path, exc)
+                    except OSError:
+                        logger.error("Kayıt dosyasına boşaltma hatası")
             else:
                 self.file_path = None
 
@@ -70,8 +70,8 @@ class ChatStore:
         try:
             with open(self.file_path, "a", encoding="utf-8") as fh:
                 fh.write(entry + "\n")
-        except OSError as exc:
-            logger.error("Kayıt diske yazılamadı: %s", exc)
+        except OSError:
+            logger.error("Kayıt diske yazılamadı")
 
     # ------------------------------------------------------------- temizlik
 

@@ -79,8 +79,28 @@ class _Base:
         self.on_peer_left: Optional[Callable[[str], None]] = None
         self.on_members: Optional[Callable[[List[str]], None]] = None
         self.on_sas: Optional[Callable[[str], None]] = None
+        self.on_connection_state: Optional[Callable[[str, str], None]] = None
         self.members: Dict[str, Dict[str, Any]] = {}
         self._generation = 0
+
+    @property
+    def transport(self) -> str:
+        """Çekirdeğin gerçek taşıma yolu (UI buradan okur, sabit metin yazmaz)."""
+        return "relay"
+
+    def _connection_state(self, state: str, detail: str) -> None:
+        labels = {
+            "connecting": "Bağlanıyor…",
+            "connected": "Bağlandı · MQTT/TLS relay",
+            "reconnecting": "Yeniden bağlanıyor…",
+            "disconnected": "Bağlantı kesildi",
+        }
+        self._status(labels.get(state, state))
+        if self.on_connection_state:
+            try:
+                self.on_connection_state(state, detail)
+            except Exception:
+                logger.debug("on_connection_state callback hatası")
 
     # ----- durum bildirimi
 
@@ -102,8 +122,8 @@ class _Base:
         if self.on_members:
             try:
                 self.on_members(list(names))
-            except Exception as exc:
-                logger.debug("on_members callback hatası: %s", exc)
+            except Exception:
+                logger.debug("on_members callback hatası")
 
     # ----- tekrar / tazelik savunması
 
@@ -135,7 +155,9 @@ class _Base:
     # ----- kanal
 
     def _open_channel(self, topics: Tuple[str, ...]) -> bool:
-        self.channel = SignalingChannel(status_cb=self._status, topics=topics)
+        self.channel = SignalingChannel(
+            status_cb=self._status, topics=topics, state_cb=self._connection_state
+        )
         # Eğer ön-bağlantı probe'u bir kazanan broker belirlemiştik, iletelim.
         # SignalingChannel.start() bunu rotasyonun başına alır → soğuk başlatma bypass.
         preferred = getattr(self, "_preferred_broker", None)
@@ -153,6 +175,20 @@ class _Base:
             except Exception:
                 pass
             self.channel = None
+        self.id_priv = None
+        self.id_pub = b""
+        self.nickname = ""
+        self.status_cb = None
+        self.log_cb = None
+        self.on_message = None
+        self.on_image = None
+        self.on_edit = None
+        self.on_delete = None
+        self.on_peer_left = None
+        self.on_members = None
+        self.on_sas = None
+        self.on_connection_state = None
+        self._peer_limiter.clear()
 
     def _on_wire(self, topic: str, payload: bytes) -> None:
         """Broker'dan gelen ham zarfı ayrıştırıp işleyiciye devret."""
@@ -326,7 +362,7 @@ class _Base:
                 self._call_message(payload.sender, text, is_system,
                                    payload.msg_id or "")
         except Exception:
-            logger.debug("grup yükü callback hatası", exc_info=True)
+            logger.debug("grup yükü callback hatası")
 
     def _call_message(self, sender: str, text: str, system: bool,
                       msg_id: str = "") -> None:
@@ -447,11 +483,11 @@ class Host(_Base):
                         announce=True,
                     )
                     self._publish(env)
-                except Exception as exc:
-                    logger.error("announce_loop iterasyon hatası: %s", exc, exc_info=True)
+                except Exception:
+                    logger.error("announce_loop iterasyon hatası")
                 time.sleep(config.ANNOUNCE_POLL)
-        except Exception as exc:
-            logger.critical("announce_loop beklenmedik hata — thread sonlandı: %s", exc, exc_info=True)
+        except Exception:
+            logger.critical("announce_loop beklenmedik hata — thread sonlandı")
         finally:
             logger.debug("announce_loop bitti (running=%s)", self.running)
 
@@ -505,7 +541,7 @@ class Host(_Base):
         raw_nick = str(env.get("nick", ""))
         valid, nick_or_reason = messages.validate_nickname(raw_nick)
         if not valid:
-            logger.warning("Geçersiz takma ad: %s (%s)", raw_nick, nick_or_reason)
+            logger.warning("Geçersiz takma ad — HELLO reddedildi")
             self._reject_hello(env, nick_or_reason, messages.REASON_INVALID_NICK)
             return
 
@@ -516,8 +552,8 @@ class Host(_Base):
             client_eph_pub = crypto.b64d(env["eph_pub"])
             client_id_pub = crypto.b64d(env["id_pub"])
             client_nonce = crypto.b64d(env["nonce"])
-        except Exception as exc:
-            logger.warning("Bozuk HELLO verisi: %s", exc)
+        except Exception:
+            logger.warning("Bozuk HELLO verisi — zarf reddedildi")
             return
         sid = crypto.b64e(client_id_pub)
         try:
@@ -534,8 +570,7 @@ class Host(_Base):
         if honeypot.is_trap_nick(nick) or honeypot.is_banned(sid):
             honeypot.alert(
                 "honeypot-hello",
-                f"tuzak/kara-liste katılımı: room={self.room_code} nick={nick} "
-                f"sid={sid[:16]}…")
+                "tuzak veya kara listedeki oturumdan katılım denemesi")
             self._reject_hello(
                 env,
                 "Bu takma ad odadaki başka bir katılımcı tarafından kullanılıyor.",
@@ -547,8 +582,7 @@ class Host(_Base):
         if self.is_honeypot:
             honeypot.alert(
                 "decoy-join-attempt",
-                f"tuzak odaya katılım: room={self.room_code} nick={nick} "
-                f"sid={sid[:16]}…")
+                "tuzak odaya katılım denemesi")
             self._reject_hello(
                 env, "Bu odaya şu anda katılınamıyor.",
                 messages.REASON_NICKNAME_TAKEN)
@@ -557,13 +591,13 @@ class Host(_Base):
         # 1. Tekil Kullanıcı Adı Denetimi (Kurucu ve diğer üyelerle çakışma)
         with self.lock:
             if nick.lower() == self.nickname.lower():
-                logger.warning("Kurucu takma adıyla katılım reddedildi: %s", nick)
+                logger.warning("Kurucu takma adıyla katılım reddedildi")
                 self._reject_hello(env, "Bu takma ad oda kurucusuna aittir. Lütfen farklı bir takma ad seçin.",
                                    messages.REASON_NICKNAME_TAKEN)
                 return
 
             if any(m.lower() == nick.lower() for m in self.members):
-                logger.warning("Zaten odada olan takma adla katılım reddedildi: %s", nick)
+                logger.warning("Kullanımdaki takma adla katılım reddedildi")
                 self._reject_hello(env, "Bu takma ad odadaki başka bir katılımcı tarafından kullanılıyor.",
                                    messages.REASON_NICKNAME_TAKEN)
                 return
@@ -571,7 +605,7 @@ class Host(_Base):
         # 2. Çoklu Katılım (Duplicate Participation) Denetimi: Aynı istemci anahtarı zaten bağlı mı?
         with self.lock:
             if any(crypto.constant_time_eq(client_id_pub, existing_pub) for existing_pub in self.member_pubs.values()):
-                logger.warning("Aynı istemci anahtarıyla mükerrer katılım engellendi: %s", nick)
+                logger.warning("Mükerrer istemci katılımı engellendi")
                 self._reject_hello(env, "Bu cihaz/oturum zaten odaya bağlıdır (Çoklu katılım engellendi).",
                                    messages.REASON_DUPLICATE_CLIENT)
                 return
@@ -619,8 +653,8 @@ class Host(_Base):
         if self.on_sas:
             try:
                 self.on_sas(f"{nick}: {sas}")
-            except Exception as exc:
-                logger.debug("on_sas callback hatası: %s", exc)
+            except Exception:
+                logger.debug("on_sas callback hatası")
         self._status(f"{nick} el sıkışıyor...")
 
     def _on_hb_ack(self, env: Dict[str, Any]) -> None:
@@ -679,8 +713,8 @@ class Host(_Base):
             if self.on_peer_left:
                 try:
                     self.on_peer_left(nick)
-                except Exception as exc:
-                    logger.debug("on_peer_left callback hatası: %s", exc)
+                except Exception:
+                    logger.debug("on_peer_left callback hatası")
 
     def approve_peer(self, nick: str, transcript: str) -> bool:
         """UI SAS doğrulamasından sonra aynı bekleyen transkripti onayla."""
@@ -812,6 +846,7 @@ class Host(_Base):
         # bırakmamak GC'ye temizletir) + tekrar önbelleğini boşalt
         self.room_key = None
         self.eph_priv = None
+        self.room_code = ""
         with self._tokens_lock:
             self._seen_tokens.clear()
 
@@ -825,12 +860,12 @@ class Host(_Base):
 
         # kişi başı gelen kotası (flood/DoS)
         if not self._peer_limiter.allow("d:" + crypto.b64e(sid)):
-            logger.warning("DATA rate limit aşıldı — düşürüldü (%s)", payload.sender)
+            logger.warning("DATA rate limit aşıldı — zarf düşürüldü")
             return
         # replay penceresi + payload nonce tekilleştirme
         if not self._ts_fresh(payload.ts) or self._is_duplicate(
                 "n:", f"{payload.sender}:{payload.nonce}"):
-            logger.warning("Tekrarlanan/eski DATA — düşürüldü (%s)", payload.sender)
+            logger.warning("Tekrarlanan/eski DATA — zarf düşürüldü")
             return
         if payload.kind == messages.INNER_TYPING:
             return
@@ -934,16 +969,16 @@ class Client(_Base):
                     self.channel.publish(self.ctrl_topic, hello)
                     sent += 1
                 except Exception as exc:
-                    logger.error("handshake_loop HELLO gönderme hatası: %s", exc, exc_info=True)
+                    logger.error("handshake_loop HELLO gönderme hatası")
                 self._handshake_done.wait(1.0)
             if not self._handshake_done.is_set():
                 if not self.last_error:
                     self.last_error = "Oda bulunamadı veya el sıkışma zaman aşımı"
                 self._status(self.last_error)
-        except Exception as exc:
-            logger.critical("handshake_loop beklenmedik hata — thread sonlandı: %s", exc, exc_info=True)
+        except Exception:
+            logger.critical("handshake_loop beklenmedik hata — thread sonlandı")
             if not self.last_error:
-                self.last_error = f"İç hata: {exc}"
+                self.last_error = "El sıkışma sırasında beklenmeyen hata."
             self._status(self.last_error)
         finally:
             logger.debug("handshake_loop bitti (running=%s)", self.running)
@@ -957,10 +992,10 @@ class Client(_Base):
                     try:
                         env = messages.new_envelope(messages.KEEPALIVE, nick=self.nickname)
                         self._publish(env)
-                    except Exception as exc:
-                        logger.warning("keepalive_loop gönderme hatası: %s", exc)
-        except Exception as exc:
-            logger.critical("keepalive_loop beklenmedik hata — thread sonlandı: %s", exc, exc_info=True)
+                    except Exception:
+                        logger.warning("keepalive_loop gönderme hatası")
+        except Exception:
+            logger.critical("keepalive_loop beklenmedik hata — thread sonlandı")
         finally:
             logger.debug("keepalive_loop bitti (running=%s)", self.running)
 
@@ -996,12 +1031,12 @@ class Client(_Base):
         self.last_error = reason
         self._handshake_done.set()  # Zaman aşımını beklemeden çık
         self._status(f"Reddedildi: {reason}")
-        logger.warning("Katılım host tarafından reddedildi: %s", reason)
+        logger.warning("Katılım host tarafından reddedildi")
         if self.on_rejected:
             try:
                 self.on_rejected(reason)
-            except Exception as exc:
-                logger.debug("on_rejected callback hatası: %s", exc)
+            except Exception:
+                logger.debug("on_rejected callback hatası")
 
     def _on_hello_back(self, env: Dict[str, Any]) -> None:
         """Host'un onayı: proof'u çözüp nonce'u doğrula, sonra ACK gönder."""
@@ -1009,8 +1044,8 @@ class Client(_Base):
             host_eph_pub = crypto.b64d(env["eph_pub"])
             host_id_pub = crypto.b64d(env["id_pub"])
             proof = crypto.b64d(env["proof"])
-        except Exception as exc:
-            logger.debug("Bozuk HELLO_BACK zarfı: %s", exc)
+        except Exception:
+            logger.debug("Bozuk HELLO_BACK zarfı")
             return
 
         shared = crypto.derive_shared_secret(self.eph_priv, host_eph_pub)
@@ -1054,8 +1089,8 @@ class Client(_Base):
         if self.on_sas:
             try:
                 self.on_sas(f"host: {self.sas}")
-            except Exception as exc:
-                logger.debug("on_sas callback hatası: %s", exc)
+            except Exception:
+                logger.debug("on_sas callback hatası")
 
         self._handshake_done.set()
         self._status("SAS kodunu karşılaştırıp onaylayın")
@@ -1087,8 +1122,8 @@ class Client(_Base):
             wrap = crypto.b64d(env["wrap"])
             x_priv = crypto.ed25519_priv_to_x25519(self.id_priv)
             room_key = crypto.ecies_decrypt(x_priv, wrap)
-        except Exception as exc:
-            self.last_error = f"Grup anahtarı açılamadı: {exc}"
+        except Exception:
+            self.last_error = "Grup anahtarı açılamadı."
             self._status(self.last_error)
             return
         self.room_key = room_key
@@ -1137,12 +1172,12 @@ class Client(_Base):
 
         # kişi başı gelen kotası (flood/DoS)
         if not self._peer_limiter.allow("d:" + payload.sender):
-            logger.warning("DATA rate limit aşıldı — düşürüldü (%s)", payload.sender)
+            logger.warning("DATA rate limit aşıldı — zarf düşürüldü")
             return
         # replay penceresi + payload nonce tekilleştirme
         if not self._ts_fresh(payload.ts) or self._is_duplicate(
                 "n:", f"{payload.sender}:{payload.nonce}"):
-            logger.warning("Tekrarlanan/eski DATA — düşürüldü (%s)", payload.sender)
+            logger.warning("Tekrarlanan/eski DATA — zarf düşürüldü")
             return
         if payload.kind == messages.INNER_TYPING:
             return
@@ -1160,8 +1195,7 @@ class Client(_Base):
         else:
             expected = self._member_pubs.get(payload.sender)
             if expected is None or not crypto.constant_time_eq(sid, expected):
-                logger.warning("Takma ad taklidi (sid uyuşmuyor) — düşürüldü: %s",
-                               payload.sender)
+                logger.warning("Takma ad taklidi (sid uyuşmuyor) — zarf düşürüldü")
                 return
 
         self._emit_group_payload(payload)
@@ -1202,8 +1236,8 @@ class Client(_Base):
                 bye["sig"] = crypto.b64e(crypto.sign(self.id_priv, signed))
                 self._publish(bye)
                 time.sleep(0.2)  # yayının gitmesine izin ver
-            except Exception as exc:
-                logger.debug("BYE gönderme hatası: %s", exc)
+            except Exception:
+                logger.debug("BYE gönderme hatası")
         self.stop()
 
     def stop(self) -> None:
@@ -1216,6 +1250,10 @@ class Client(_Base):
         self.room_key = None
         self.host_pub = None
         self.eph_priv = None
+        self.nonce = None
+        self.sas = ""
+        self.transcript = None
+        self.room_code = ""
         self._member_pubs.clear()
         with self._tokens_lock:
             self._seen_tokens.clear()

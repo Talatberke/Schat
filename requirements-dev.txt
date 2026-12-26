@@ -1,6 +1,7 @@
 -r requirements-lock.txt
 pyinstaller==6.22.3
 pytest==9.1.1
+pytest-timeout==2.4.0
 altgraph==0.17.5
 packaging==26.3
 pyinstaller-hooks-contrib==2026.8

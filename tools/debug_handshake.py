@@ -14,15 +14,16 @@ def trace(name, side, seen):
     original = side.channel.on_message
 
     def wire(topic, payload):
+        envelope_type = "invalid"
         try:
             env = messages.decode_envelope(payload)
-            print(f"[{name}] t={env.get('t')} mid={env.get('mid')} "
-                  f"nick={env.get('nick')} announce={env.get('announce')}")
-        except Exception as exc:
-            print(f"[{name}] BAD {exc}")
+            envelope_type = env.get("t", "unknown")
+            print(f"[{name}] envelope={env.get('t')} announce={bool(env.get('announce'))}")
+        except Exception:
+            print(f"[{name}] invalid envelope")
         if original:
             original(topic, payload)
-        seen[name].append(env.get("t"))
+        seen[name].append(envelope_type)
 
     side.channel.on_message = wire
 
@@ -30,7 +31,7 @@ def trace(name, side, seen):
 seen = {"host": [], "client": []}
 
 h = Host("kurucu")
-print("host start:", h.start(), "code:", h.room_code)
+print("host start:", h.start())
 trace("host", h, seen)
 
 c = Client("katilan", h.room_code)
@@ -38,8 +39,8 @@ print("client start:", c.start())
 trace("client", c, seen)
 
 print("joined:", c.wait_joined(25))
-print("host members:", list(h.members))
-print("client sas:", c.sas, "| host sas:", h.pending_sas)
+print("host member count:", len(h.members))
+print("SAS values match:", c.sas == next(iter(h.pending_sas.values()), ""))
 
 c.send_chat("ping")
 time.sleep(2)
@@ -50,8 +51,8 @@ h.on_message = lambda s, t, sys_: host_msgs.append((s, t))
 h.send_chat("pong")
 c.send_chat("ping2")
 time.sleep(3)
-print("client got:", client_msgs)
-print("host got:", host_msgs)
+print("client messages received:", len(client_msgs))
+print("host messages received:", len(host_msgs))
 
 c.leave()
 h.stop()

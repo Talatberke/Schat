@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import threading
 import time
+from pathlib import Path
 
 import pytest
+from PIL import Image
 
+from secretchat import media
 from secretchat.room import Client, Host
 
 pytestmark = pytest.mark.skipif(
@@ -67,6 +70,46 @@ def test_host_client_chat_roundtrip():
 
     # SAS iki tarafta aynı olmalı
     assert host.pending_sas.get("katilan") == client.sas
+
+    client.leave()
+    host.stop()
+
+
+@pytest.mark.timeout(90)
+def test_image_and_sas_roundtrip(tmp_path: Path):
+    """Canlı broker'da SAS eşitliği ve uçtan uca fotoğraf paylaşımı."""
+    host = Host("kurucu")
+    host.on_sas = lambda label: host.approve_peer(
+        label.partition(": ")[0], host.pending_transcripts.get(label.partition(": ")[0])
+    )
+    assert host.start(), "host broker'a bağlanamadı"
+
+    client = Client("katilan", host.room_code)
+    client.on_sas = lambda _label: client.approve_sas()
+    assert client.start(), "client broker'a bağlanamadı"
+    assert client.wait_joined(30), "el sıkışma/grup anahtarı tamamlanmadı"
+    assert host.pending_sas.get("katilan") == client.sas
+
+    got = threading.Event()
+    received = {}
+
+    def on_image(sender, image_b64, caption):
+        received.update(sender=sender, image_b64=image_b64, caption=caption)
+        got.set()
+
+    host.on_image = on_image
+
+    picture = tmp_path / "gasli.png"
+    Image.new("RGB", (24, 16), (120, 80, 200)).save(picture)
+    prepared = media.prepare_image(str(picture), "gizli fotoğraf")
+    image_b64 = str(prepared["b64"])
+    assert client.send_image(image_b64, str(prepared["caption"]),
+                             int(prepared["w"]), int(prepared["h"]))
+
+    assert got.wait(30), "host fotoğrafı alamadı"
+    assert received["sender"] == "katilan"
+    assert received["caption"] == "gizli fotoğraf"
+    assert received["image_b64"] == image_b64
 
     client.leave()
     host.stop()

@@ -12,10 +12,11 @@ Savunma odaklı mimarinin tuzak bileşeni:
    takma ad eşleşmeleri güvenilir saldırgan tespiti değildir. Parola yöneticileri,
    erişilebilirlik araçları ve meşru otomasyon yanlış alarm üretebilir; olay kaydı
    yalnızca sezgisel sinyaldir ve güvenlik kararı olarak kullanılmamalıdır.
-   `alert()` bir olayı hem yönetici
-   günlüğüne (`~/Documents/SecretChat/admin-security.log`) yazar, hem RAM'deki
-   son alarm listesine ekler, hem de istenirse oturumu (session kimliği =
-   Ed25519 id_pub) `HONEYPOT_BAN_TTL` süresince kara listeye alır.
+   `alert()` yalnız zaman damgası ve sabit olay türünü yönetici günlüğüne
+   (`~/Documents/SecretChat/admin-security.log`) yazar. RAM'deki son alarm
+   listesi de ayrıntı, rumuz veya oturum kimliği saklamaz. İstenirse oturum
+   kimliği (Ed25519 id_pub) yalnız geçici kara liste için tutulur ve
+   `HONEYPOT_BAN_TTL` süresiyle sınırlıdır.
    Host, kara listeye alınmış oturumlardan gelen HELLO'ları işlemekten
    tamamen vazgeçer (bağlantı isteği anında kesilir).
 
@@ -131,14 +132,18 @@ _alert_lock = threading.Lock()
 # Ela kareleden tek uyarı (UI trace'i tuş başına tetiklemesin)
 _last_alert_key: Optional[str] = None
 _last_alert_lock = threading.Lock()
+_RECORDED_EVENTS = frozenset({
+    "honeypot-join-input", "honeypot-hello", "decoy-join-attempt",
+    "decoy-room-created",
+})
 
 
 # ---------------------------------------------------------------- alarm
 
 
-def _admin_log(event: str, detail: str) -> None:
-    """Yönetici günlüğüne yaz (dönen sistemlerde sessizce geç)."""
-    logger.warning("[HONEYPOT] %s | %s", event, detail)
+def _admin_log(event: str) -> None:
+    """Kişi/oda ayrıntısı içermeyen olay kaydını yaz."""
+    logger.warning("[HONEYPOT] %s", event)
     try:
         os.makedirs(config.LOG_DIR, exist_ok=True)
         path = os.path.join(config.LOG_DIR, config.HONEYPOT_LOG_NAME)
@@ -146,7 +151,7 @@ def _admin_log(event: str, detail: str) -> None:
             os.replace(path, path + ".1")  # basit rotasyon
         with open(path, "a", encoding="utf-8") as fh:
             stamp = datetime.now().isoformat(timespec="seconds")
-            fh.write(f"{stamp} | {event} | {detail}\n")
+            fh.write(f"{stamp} | {event}\n")
     except OSError:
         pass
 
@@ -155,24 +160,24 @@ def alert(event: str, detail: str, ban_key: str = "",
           dedupe: bool = False) -> None:
     """Tespit kaydı: yönetici günlüğü + RAM listesi + isteğe bağlı ban.
 
-    `dedupe=True` arka arkaya aynı anahtarla tetiklenen trace alarmlarını
-    tekilleştirir (tuş başına kopya kayıt önlenir).
+    `dedupe=True` aynı olay türündeki tekrarları tekilleştirir. Ayrıntı ve
+    oturum anahtarı olay günlüğüne veya RAM alarm listesine eklenmez.
     """
     global _last_alert_key
+    safe_event = event if event in _RECORDED_EVENTS else "security-event"
     if dedupe:
-        key = f"{event}:{detail}"
+        key = safe_event
         with _last_alert_lock:
             if key == _last_alert_key:
                 return
             _last_alert_key = key
 
-    record = {"ts": time.time(), "event": event, "detail": detail,
-              "ban_key": ban_key}
+    record = {"ts": time.time(), "event": safe_event}
     with _alert_lock:
         _alerts.append(record)
-    _admin_log(event, detail)
+    _admin_log(safe_event)
     if ban_key:
-        _blacklist.ban(ban_key, reason=event)
+        _blacklist.ban(ban_key, reason=safe_event)
 
 
 def is_banned(session_key: str) -> bool:
@@ -218,5 +223,5 @@ def spawn_decoy_host(nickname: str = "sistemci", **kwargs):  # -> room.Host
     code = secrets.choice(config.HONEYPOT_TRAP_CODES)
     host = Host(nickname, room_code=code, **kwargs)
     host.is_honeypot = True
-    _admin_log("decoy-room-created", f"tuzak oda kuruldu: {code} (host={nickname})")
+    _admin_log("decoy-room-created")
     return host
