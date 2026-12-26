@@ -83,6 +83,7 @@ chmod +x build_exe.sh && ./build_exe.sh   # → dist/Schat (Linux), dist/Schat.a
 ```
 
 Çıkan tek dosyayı herkese dağıtabilirsiniz; karşı taraf Python kurmadan çift tıklar.
+Hazır Windows beta paketi: [`v0.1.0-beta.1`](https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.1).
 Windows derlemesi ve dağıtım bilgileri için [`docs/windows-release.md`](docs/windows-release.md),
 diğer platformlar ve kaldırma adımları için [`docs/install-guide.md`](docs/install-guide.md) dosyalarına bakın.
 

@@ -1,5 +1,10 @@
 # Windows dağıtım notları
 
+## Beta sürüm indirme
+
+- GitHub Releases: [`v0.1.0-beta.1`](https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.1) (`Schat.exe`, `Schat.exe.sha256`, `Schat-Windows.zip`).
+- Yerel doğrulama ve güncel checksum için aşağıdaki “Güncel beta derlemesi (2026-12-26)” bölümüne bakın.
+
 ## Geliştirme derlemesi
 
 - Çıktı: `dist/Schat.exe` (PyInstaller one-file, pencere uygulaması)

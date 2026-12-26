@@ -216,7 +216,7 @@ Klasörler mevcut kodla karşılaştırılarak kademeli oluşturulacak; sırf bu
 - [ ] Linux paketleme/çalıştırma sürecini doğrula (`build_exe.sh` çalıştırılabilir, `desktop/assets`, SHA-256 yan dosyası ve `PYTHON` geçersiz kılma içeriyor; gerçek Linux ortamı gerekiyor: `required: <Linux host>`).
 - [ ] macOS derleme ve imzalama gereksinimlerini ayrı doğrula (`schat.icns`, macOS `.app` derlemesi ve `release.yml` hazır; Apple Developer imza kimliği ve gerçek macOS ortamı gerekiyor: `required: <macOS host + signing identity>`).
 - [x] Sürüm numarası ve değişiklik günlüğü oluştur (`CHANGELOG.md`, `0.1.0-beta.1`).
-- [ ] GitHub Releases üzerinden test sürümü yayınla (`release.yml` hazır; hedef depo/remote yapılandırıldıktan sonra yayınlanacak: `required: <GitHub repository/remote>`).
+- [x] GitHub Releases üzerinden test sürümü yayınla (`v0.1.0-beta.1`, `https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.1`; `Schat.exe`, `Schat.exe.sha256` ve `Schat-Windows.zip` yüklendi).
 - [x] Kurulum, güncelleme ve kaldırma yönergelerini yaz (`docs/install-guide.md`).
 - [x] Kullanıcıdan hata raporu alırken hassas veri toplamayan şablon hazırla (`.github/ISSUE_TEMPLATE/bug_report.yml`).
 
@@ -372,9 +372,10 @@ Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
   - Çevrimdışı `SKIP_NET=1 .\.venv\Scripts\python.exe -m pytest -q` → **65 geçti, 2 atlandı (3,56 sn)**.
   - Tam paket `.\.venv\Scripts\python.exe -m pytest -q` → **68 geçti (71,87 sn)**; `tests/test_integration.py` → **3 geçti (142,35 sn)**.
   - `build_exe.bat` → `dist/Schat.exe` **53,897,633 bayt**, SHA-256 `5aa174aab0df731b956c64f4fe66964b41909c71c9d10a895298c4bf681bcff7`; `dist/Schat-Windows.zip` **53,564,636 bayt** (checksum eşleşmesi ve 6/6 varlık doğrulandı).
-- **Bilinen hatalar/engeller:** `required: <Linux host>` (Linux derleme/çalıştırma doğrulaması), `required: <macOS host + signing identity>` (macOS `.app`, codesign/notarization), `required: <GitHub repository/remote>` (Releases yayını remote olmadan yapılamaz); gerçek ekran okuyucu, Windows %125/%150 DPI ve canlı çok katılımcı/aktif oturum kapatma insan kontrolleri beta listesinde açık. P2P taşıması ve genel dosya paylaşımı bu sürümde etkin değil.
-- **Son Git commit:** değişiklikler çalışma ağacında commit bekliyor (son mevcut commit `b7070df`).
-- **Bir sonraki tek somut adım:** Değişiklikleri küçük commit'lerle kaydet, `feature/pyside6-desktop` dalını ve `v0.1.0-beta.1` etiketini GitHub'a gönderip beta Releases yayınını oluştur; ardından Windows beta smoke kontrolünü gerçek masaüstünde tamamla.
+- **Bilinen hatalar/engeller:** `required: <Linux host>` (Linux derleme/çalıştırma doğrulaması), `required: <macOS host + signing identity>` (macOS `.app`, codesign/notarization); gerçek ekran okuyucu, Windows %125/%150 DPI ve canlı çok katılımcı/aktif oturum kapatma insan kontrolleri beta listesinde açık. P2P taşıması ve genel dosya paylaşımı bu sürümde etkin değil.
+- **Son Git commit:** `34adfcf` (yayınlanan `v0.1.0-beta.1` etiketi bu commit'te; yayın sonrası belge/yayın aracı düzeltmeleri takip eden commit'te).
+- **GitHub Releases:** `v0.1.0-beta.1` yayınlandı (`https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.1`), üç yapıt doğrulandı.
+- **Bir sonraki tek somut adım:** `dist/Schat.exe` beta derlemesini gerçek Windows masaüstünde (%125/%150 DPI dahil) açıp karşılama, ayarlar, SAS onayı ve fotoğraf önizlemesini gözle doğrula; `docs/beta-smoke-test.md` listesindeki canlı çok katılımcı/aktif oturum kapatma adımlarını tamamla.
 
 ### Oturum sonu kaydı şablonu
 
