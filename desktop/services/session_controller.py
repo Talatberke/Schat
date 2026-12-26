@@ -13,6 +13,8 @@ from secretchat.room import Client, Host
 
 class SessionController(QObject):
     status_changed = Signal(str)
+    connection_state_changed = Signal(str, str)  # durum, ayrıntı
+    transport_changed = Signal(str)  # "relay" / "p2p" (çekirdekten)
     session_started = Signal(str, bool)  # oda kodu, kurucu mu?
     session_stopped = Signal()
     sas_requested = Signal(str, str)  # rol, SAS bilgisi
@@ -34,6 +36,17 @@ class SessionController(QObject):
         with self._lock:
             return self._room
 
+    def get_status(self) -> dict[str, str | bool | None]:
+        """Durum bilgisi için dar okuma API'si (UI durum çekmek için kullanır)."""
+        room = self.room
+        channel = room.channel if room is not None else None
+        return {
+            "connection_state": channel.state if channel is not None else "disconnected",
+            "transport": room.transport if room is not None else "relay",
+            "room_code": getattr(room, "room_code", None),
+            "is_host": isinstance(room, Host),
+        }
+
     def create_room(self, nickname: str) -> None:
         valid, resolved_nickname = nicknames.resolve_nickname(nickname)
         if not valid:
@@ -52,7 +65,7 @@ class SessionController(QObject):
         if honeypot.is_trap_room(room_code):
             honeypot.alert(
                 "honeypot-join-input",
-                f"tuzak oda kodu/adı ile katılım denendi: {room_code!r}",
+                "tuzak oda koduyla katılım denemesi",
             )
             self.status_changed.emit("Oda bulunamadı.")
             return
@@ -75,6 +88,9 @@ class SessionController(QObject):
 
     def _wire_callbacks(self, room: Host | Client) -> None:
         room.status_cb = self.status_changed.emit
+        room.on_connection_state = lambda state, detail: self._on_connection_state(
+            state, detail, room
+        )
         room.on_message = lambda sender, text, system, msg_id="": self.message_received.emit(
             sender, text, system, msg_id
         )
@@ -91,6 +107,10 @@ class SessionController(QObject):
         )
         if isinstance(room, Client):
             room.on_rejected = lambda reason: self._client_rejected(room, reason)
+
+    def _on_connection_state(self, state: str, detail: str, room: Host | Client) -> None:
+        self.connection_state_changed.emit(state, detail)
+        self.transport_changed.emit(room.transport)
 
     def _client_rejected(self, room: Client, reason: str) -> None:
         self.status_changed.emit(f"Katılım reddedildi: {reason}")
@@ -163,8 +183,8 @@ class SessionController(QObject):
     def _send_message(self, room: Host | Client, text: str) -> None:
         try:
             sent = room.send_chat(text)
-        except Exception as exc:
-            self.status_changed.emit(f"Mesaj gönderilemedi: {exc}")
+        except Exception:
+            self.status_changed.emit("Mesaj gönderilemedi.")
             self.message_send_finished.emit(text, False, "", room.nickname)
             return
         if sent:
@@ -184,8 +204,11 @@ class SessionController(QObject):
             sent = room.send_image(
                 prepared["b64"], prepared["caption"], prepared["w"], prepared["h"]
             )
-        except Exception as exc:
+        except ValueError as exc:
             self.status_changed.emit(f"Fotoğraf gönderilemedi: {exc}")
+            return
+        except Exception:
+            self.status_changed.emit("Fotoğraf gönderilemedi.")
             return
         if sent:
             self.image_sent.emit(
@@ -203,8 +226,8 @@ class SessionController(QObject):
                 self.message_edited.emit(room.nickname, msg_id, text)
             else:
                 self.status_changed.emit("Mesaj düzenlemesi gönderilemedi.")
-        except Exception as exc:
-            self.status_changed.emit(f"Mesaj düzenlenemedi: {exc}")
+        except Exception:
+            self.status_changed.emit("Mesaj düzenlenemedi.")
 
     def delete_message(self, msg_id: str) -> None:
         room = self.room
@@ -217,8 +240,8 @@ class SessionController(QObject):
                 self.message_deleted.emit(room.nickname, msg_id)
             else:
                 self.status_changed.emit("Mesaj silme isteği gönderilemedi.")
-        except Exception as exc:
-            self.status_changed.emit(f"Mesaj silinemedi: {exc}")
+        except Exception:
+            self.status_changed.emit("Mesaj silinemedi.")
 
     def leave_room(self) -> None:
         room = self.room
@@ -235,6 +258,7 @@ class SessionController(QObject):
                 room.leave()
             except Exception:
                 room.stop()
+        self.session_stopped.emit()
 
     def _stop_room(self, room: Host | Client) -> None:
         try:
@@ -251,6 +275,7 @@ class SessionController(QObject):
             room.stop()
         except Exception:
             pass
+        self.connection_state_changed.emit("disconnected", "")
         self.session_stopped.emit()
 
     @staticmethod
