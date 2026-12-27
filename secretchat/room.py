@@ -80,6 +80,7 @@ class _Base:
         self.on_members: Optional[Callable[[List[str]], None]] = None
         self.on_sas: Optional[Callable[[str], None]] = None
         self.on_connection_state: Optional[Callable[[str, str], None]] = None
+        self.on_security_event: Optional[Callable[[str, str], None]] = None
         self.members: Dict[str, Dict[str, Any]] = {}
         self._generation = 0
 
@@ -117,6 +118,14 @@ class _Base:
                 self.log_cb(text)
             except Exception:
                 pass
+
+    def _security_event(self, code: str, text: str) -> None:
+        cb = self.on_security_event
+        if cb:
+            try:
+                cb(code, text)
+            except Exception:
+                logger.debug("on_security_event callback hatası")
 
     def _notify_members(self, names: List[str]) -> None:
         if self.on_members:
@@ -188,6 +197,7 @@ class _Base:
         self.on_members = None
         self.on_sas = None
         self.on_connection_state = None
+        self.on_security_event = None
         self._peer_limiter.clear()
 
     def _on_wire(self, topic: str, payload: bytes) -> None:
@@ -685,6 +695,7 @@ class Host(_Base):
             self.pending_transcripts.pop(nick, None)
             self.approved_peers.discard(nick)
         self._rotate_room_key()
+        self._security_event("member_joined", f"{nick} odaya katıldı")
         self._status(f"{nick} odaya katıldı")
         self._system(f"{nick} odaya katıldı")
 
@@ -709,6 +720,7 @@ class Host(_Base):
         if left:
             self._rotate_room_key()
             self._broadcast_members()
+            self._security_event("member_left", f"{nick} odadan ayrıldı")
             self._system(f"{nick} odadan ayrıldı")
             if self.on_peer_left:
                 try:
@@ -753,8 +765,10 @@ class Host(_Base):
                 with self.lock:
                     self.room_key = secrets.token_bytes(32)
                     self._generation += 1
+                    epoch = self._generation
                     wraps = [(n, crypto.ecies_encrypt(crypto.ed25519_pub_to_x25519(p), self.room_key))
                              for n, p in self.member_pubs.items() if n in self.members]
+                self._security_event("key_rotated", f"Grup anahtarı döndürüldü (dönem {epoch})")
                 for nick, wrap in wraps:
                     join = messages.new_envelope(messages.MEMBER_JOIN, nick=nick,
                                                  wrap=crypto.b64e(wrap), host=self.nickname,
@@ -1127,7 +1141,10 @@ class Client(_Base):
             self._status(self.last_error)
             return
         self.room_key = room_key
+        previous_epoch = getattr(self, "_generation", 0)
         self._generation = epoch
+        if previous_epoch > 0 and epoch > previous_epoch:
+            self._security_event("key_rotated", f"Grup anahtarı döndürüldü (dönem {epoch})")
         self._joined.set()
         self._status("Bağlandı")
 

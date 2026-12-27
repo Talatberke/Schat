@@ -66,6 +66,7 @@ class SignalingChannel:
         self._state_lock = threading.Lock()
         self._connected = threading.Event()
         self._intentional_stop = threading.Event()
+        self._suppressed_clients: set[int] = set()
         self._reconnect_thread: Optional[threading.Thread] = None
         self.broker_index = random.randrange(len(BROKERS))
         self.connected = False
@@ -93,7 +94,7 @@ class SignalingChannel:
         client.on_publish = lambda *a, **k: None
         return client
 
-    def start(self, timeout: float = 12.0) -> bool:
+    def start(self, timeout: float = 8.0) -> bool:
         """Broker'lara sırayla bağlanmayı dener; biri tutarsa True döner.
 
         `_preferred_broker` özelliği ayarlanmışsa o index ilk sıraya alınır;
@@ -109,17 +110,51 @@ class SignalingChannel:
         else:
             order = all_indices
 
-        for idx in order:
+        total = len(order)
+        for attempt, idx in enumerate(order, start=1):
             host, port, tls = BROKERS[idx]
-            if self._try_connect(host, port, tls, timeout, state=STATE_CONNECTING):
+            if self._try_connect(
+                host,
+                port,
+                tls,
+                timeout,
+                state=STATE_CONNECTING,
+                attempt_label=f"broker {attempt}/{total}",
+            ):
                 self.broker_index = idx
                 return True
-        self._set_state(STATE_DISCONNECTED, "bağlanılamadı")
+        self._set_state(STATE_DISCONNECTED, "tüm broker denemeleri başarısız")
         return False
 
+    def _suppress_client(self, client: Any) -> None:
+        if client is None:
+            return
+        try:
+            setattr(client, "_schat_failed_attempt", True)
+        except Exception:
+            pass
+        with self._lock:
+            self._suppressed_clients.add(id(client))
+
+    def _is_suppressed_client(self, client: Any) -> bool:
+        if client is None:
+            return False
+        if getattr(client, "_schat_failed_attempt", False):
+            return True
+        with self._lock:
+            return id(client) in self._suppressed_clients
+
+    def _clear_suppressed_client(self, client: Any) -> None:
+        if client is None:
+            return
+        with self._lock:
+            self._suppressed_clients.discard(id(client))
+
     def _try_connect(self, host: str, port: int, tls: bool, timeout: float,
-                     state: str = STATE_CONNECTING) -> bool:
-        self._set_state(state, f"{host}:{port}")
+                     state: str = STATE_CONNECTING,
+                     attempt_label: str = "") -> bool:
+        detail = f"{attempt_label} ({host}:{port})" if attempt_label else f"{host}:{port}"
+        self._set_state(state, detail)
         client = self._make_client()
         try:
             if config.CUSTOM_BROKER and host == config.CUSTOM_BROKER \
@@ -138,25 +173,29 @@ class SignalingChannel:
                 self._broker = (host, port, tls)
             client.loop_start()
             if not self._connected.wait(timeout):
+                self._suppress_client(client)
                 with self._lock:
                     self._broker = None
-                client.loop_stop()
                 try:
+                    client.loop_stop()
                     client.disconnect()
                 except Exception:
                     pass
+                self._clear_suppressed_client(client)
                 return False
             with self._lock:
                 self._client = client
                 self.connected = True
             return True
         except Exception:
+            self._suppress_client(client)
             self._set_status("Sinyalleşme sunucusuna bağlanılamadı.")
             try:
                 client.loop_stop()
                 client.disconnect()
             except Exception:
                 pass
+            self._clear_suppressed_client(client)
             return False
 
     def stop(self) -> None:
@@ -207,6 +246,8 @@ class SignalingChannel:
         self._set_state(STATE_CONNECTED, f"{broker[0]}:{broker[1]}" if broker else "broker")
 
     def _on_disconnect(self, client, userdata, flags, reason_code, properties=None):
+        if self._is_suppressed_client(client):
+            return
         with self._lock:
             if client is not None and self._client is not None and client is not self._client:
                 return  # eski istemcinin geç kalan kesilme olayı
