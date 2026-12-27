@@ -2,8 +2,9 @@
 
 ## Beta sürüm indirme
 
-- GitHub Releases: [`v0.1.0-beta.1`](https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.1) (`Schat.exe`, `Schat.exe.sha256`, `Schat-Windows.zip`).
-- Yerel doğrulama ve güncel checksum için aşağıdaki “Güncel beta derlemesi (2026-12-26)” bölümüne bakın.
+- GitHub Releases: [`v0.1.0-beta.2`](https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.2) (`Schat.exe`, `Schat.exe.sha256`, `Schat-Windows.zip`; ayrıca Linux için `Schat-Linux-x86_64`, `Schat-Linux-x86_64.sha256`, `Schat-Linux-x86_64.tar.gz`).
+- Sürüm paketleri GitHub Actions'ta Windows ve Ubuntu ortamlarında test edilip derlenir; indirilen dosyaların SHA-256 değerleri aynı sürümdeki `.sha256` yan dosyalarıyla doğrulanabilir.
+- Aşağıdaki bölümlerdeki tarihsel derleme kayıtları eski sürüm notlarıdır.
 
 ## Geliştirme derlemesi
 

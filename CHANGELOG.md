@@ -1,6 +1,6 @@
 # Schat Değişiklik Günlüğü
 
-## Yayınlanmamış (main)
+## 0.1.0-beta.2 — 2026-12-27
 
 ### Eklenenler
 - Sohbet ekranında emoji paneli: kategoriler, arama ve imlecin olduğu yere ekleme.
@@ -9,7 +9,8 @@
 - Güvenlik durumu sayfası: canlı oturum özeti ve yalnızca RAM'de tutulan anlık güvenlik günlüğü.
 - Ayarlar: 12–18 px yazı tipi boyutu, Google Fonts kataloğundan yazı tipi seçimi (yerel önbellek ve çevrimdışı geri dönüş) ve erişilebilir toggle anahtarları.
 - Hakkında sayfası: sürüm rozeti, çalışma özeti, GitHub ve sürüm notları bağlantıları.
-- README: "Neden Schat?" tanıtımı ve "Yapay Zeka Desteği" açıklaması.
+- README: "Neden Schat?" tanıtımı, Mermaid mimari ve el sıkışma şemaları, görsel proje haritası ve "Yapay Zeka Desteği" açıklaması.
+- Linux için tek dosyalık çalıştırılabilir `Schat-Linux-x86_64` ve çift tıklayarak açılabilen `Schat-Linux-x86_64.tar.gz` sürüm paketi.
 
 ### Düzeltilenler
 - Oda oluştururken ilk broker denemesi başarısız olduğunda geçici olarak görünen yanıltıcı "Bağlantı kesildi" durumu giderildi.

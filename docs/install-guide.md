@@ -21,7 +21,27 @@
 2. Çıkardığınız `Schat` klasörünü (`Schat.exe`, `Schat.exe.sha256`) silin.
 3. Tema tercihini de temizlemek isterseniz Windows Kayıt Defteri'ndeki `HKCU\Software\Schat\Schat` anahtarını silebilirsiniz. Sohbet geçmişi varsayılan olarak diske yazılmaz.
 
-## Linux (Doğrulama Bekliyor)
+## Linux
+
+### Hazır paket (tıkla-aç)
+
+GitHub Releases bölümünden `Schat-Linux-x86_64.tar.gz` dosyasını indirin ve bir klasöre çıkarın.
+Arşivden çıkan `Schat-Linux-x86_64` dosyasına çift tıklayarak (veya terminalde
+`chmod +x Schat-Linux-x86_64 && ./Schat-Linux-x86_64`) uygulamayı açabilirsiniz.
+Tek dosya olarak `Schat-Linux-x86_64` da indirilebilir; bu durumda çalıştırma izni vermek için
+`chmod +x Schat-Linux-x86_64` gerekir.
+
+Bazı dağıtımlarda PySide6 için ek sistem kütüphaneleri gerekebilir:
+```bash
+sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
+  libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+  libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
+  libdbus-1-3 libfontconfig1
+```
+Derleme kod imzasız beta niteliğindedir; Linux paketi GitHub Actions Ubuntu 24.04 ortamında
+otomatik test edilerek üretilir.
+
+### Kaynaktan derleme
 
 Proje kökünde Python 3.12 sanal ortamıyla:
 ```bash
