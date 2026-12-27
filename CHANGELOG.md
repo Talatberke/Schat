@@ -1,5 +1,24 @@
 # Schat Değişiklik Günlüğü
 
+## Yayınlanmamış (main)
+
+### Eklenenler
+- Sohbet ekranında emoji paneli: kategoriler, arama ve imlecin olduğu yere ekleme.
+- Mesaj üzerine gelince beliren Düzenle/Sil ikonları ve sağ tık menüsü (Kopyala/Düzenle/Sil).
+- Sohbeti isteğe bağlı olarak `.txt` veya `.json` biçiminde dışa aktarma.
+- Güvenlik durumu sayfası: canlı oturum özeti ve yalnızca RAM'de tutulan anlık güvenlik günlüğü.
+- Ayarlar: 12–18 px yazı tipi boyutu, Google Fonts kataloğundan yazı tipi seçimi (yerel önbellek ve çevrimdışı geri dönüş) ve erişilebilir toggle anahtarları.
+- Hakkında sayfası: sürüm rozeti, çalışma özeti, GitHub ve sürüm notları bağlantıları.
+- README: "Neden Schat?" tanıtımı ve "Yapay Zeka Desteği" açıklaması.
+
+### Düzeltilenler
+- Oda oluştururken ilk broker denemesi başarısız olduğunda geçici olarak görünen yanıltıcı "Bağlantı kesildi" durumu giderildi.
+- Broker bağlantı denemeleri arasında durum `connecting` kalır; deneme sırası ayrıntıda gösterilir ve varsayılan zaman aşımı kısaltıldı.
+- Aynı bağlantı durumunun art arda iki kez arayüze iletilmesi engellendi.
+
+### Testler
+- Emoji paneli, sohbet dışa aktarma, yazı tipi servisi, güvenlik günlüğü, Hakkında sayfası ve broker yedekleme akışı için yeni birim/arayüz testleri eklendi.
+
 ## 0.1.0-beta.1 — 2026-12-25
 
 İlk Windows PySide6 geliştirme/beta paketi.

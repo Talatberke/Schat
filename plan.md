@@ -1,394 +1,284 @@
-# Schat — Ürün ve Geliştirme Planı
-
-> Bu dosya, projeye ara verildiğinde kaldığımız yeri kaybetmeden devam edebilmek için ana yol haritasıdır. Her oturum sonunda **İlerleme Kaydı** bölümünü güncelle.
-
-## 1. Ürün vizyonu
-
-Schat; kullanıcıların kalıcı sosyal profillere, kişi listelerine veya varsayılan sohbet geçmişine ihtiyaç duymadan geçici odalarda iletişim kurabildiği, gizlilik odaklı, ücretsiz ve açık kaynaklı bir masaüstü mesajlaşma uygulamasıdır.
-
-Temel ilke: **Önce çalışan, sonra güvenilir, sonra anlaşılır, en sonunda büyüyen bir ürün.**
-
-## 2. Kesinleşen ürün kararları
-
-| Alan | Karar |
-|---|---|
-| Platform | Masaüstü: öncelik Windows; ardından Linux ve macOS |
-| Arayüz teknolojisi | Python + PySide6 |
-| Kimlik | İsteğe bağlı; temel kullanımda çevrimiçi hesap zorunlu değil |
-| Ağ mimarisi | Hibrit: P2P mümkün olduğunda doğrudan bağlantı, gerektiğinde relay |
-| Lisans/gelir yaklaşımı | Ücretsiz ve açık kaynak; temel iletişim/güvenlik özellikleri ücret duvarı arkasına alınmayacak |
-| Görsel kimlik | Modern koyu arayüz, mor/violet vurgu, sade ve premium görünüm; açık tema da desteklenecek |
-| Ürün odağı | Sosyal ağ değil, geçici oturum ve oda temelli özel iletişim |
-| Kalıcı kişiler/sohbet arşivi | Varsayılan üründe bulunmayacak |
-
-## 3. Gizlilik odaklı navigasyon ve kullanım modeli
-
-### Sol navigasyonda bulunacaklar
-
-1. **Aktif oturumlar** — yalnızca şu anda katılınmış odalar/oturumlar.
-2. **Yeni oda oluştur** — yeni bir iletişim odası başlatma.
-3. **Odaya katıl** — oda kodu ile mevcut odaya girme.
-4. **Güvenlik durumu** — şifreleme ve doğrulama durumunu anlaşılır şekilde gösterme.
-5. **Bağlantı durumu** — P2P/relay bağlantı türü ve bağlantı sağlığı.
-6. **Ayarlar** — tema, bildirim, gizlilik ve bağlantı tercihleri.
-7. **Hakkında** — sürüm, lisans ve proje bilgileri.
-
-### Özellikle eklenmeyecekler
-
-- Kalıcı kişiler/rehber sekmesi.
-- Kaydedilen mesajlar veya favoriler.
-- Son görüşmeler / kalıcı sohbet geçmişi listesi.
-- Takip sistemi, sosyal profil akışı veya çevrimiçi arkadaş listesi.
-- Kullanıcıyı kalıcı sohbet arşivi oluşturmaya yönlendiren varsayılan özellikler.
-
-### Oturum ve veri davranışı
-
-- Mesajlar varsayılan olarak RAM'de tutulur.
-- Uygulama/oda kapatıldığında geçici oturum verileri temizlenir.
-- Kullanıcı açıkça etkinleştirmedikçe mesajlar diske yazılmaz.
-- İleride isteğe bağlı dışa aktarma gerekirse bunun gizlilik etkisi açıkça anlatılır ve varsayılan kapalı gelir.
-- Aktif oturum görünümü yalnızca mevcut uygulama oturumunun durumunu gösterir; geçmiş görüşme arşivi değildir.
-
-**Gizlilik notu:** RAM'de tutma tek başına tam silinme veya tam gizlilik garantisi değildir. Takas alanı, çökme dökümleri, günlükler, işletim sistemi önbellekleri, ekran görüntüleri ve uç nokta güvenliği ayrıca değerlendirilmelidir. Kullanıcıya doğrulanmamış “iz bırakmaz” veya “tamamen anonim” iddiaları sunulmayacak.
-
-## 4. Mevcut kaynak kodu hakkında başlangıç bilgisi
-
-İncelenen ZIP arşivindeki README ve kaynak yapısına göre proje şu bileşenleri içeriyor:
-
-- Mevcut arayüz: Tkinter.
-- Şifreleme yapı taşları: X25519, HKDF-SHA256, AES-256-GCM; Ed25519 imza ve SAS doğrulama akışı.
-- Sinyalleşme/relay: TLS üzerinden MQTT.
-- Ağ: STUN/UDP tabanlı P2P altyapısı.
-- Oda ve mesaj protokolü: `room.py`, `messages.py` ve ilişkili modüller.
-- Depolama: varsayılan RAM yaklaşımı ve isteğe bağlı dosya kaydı.
-- Medya: JPEG/PNG/GIF görsel paylaşımı.
-- Testler ve paketleme betikleri mevcut.
-
-Bu liste kaynak kodu/README incelemesinden gelen başlangıç envanteridir; güvenlik denetimi veya tüm işlevlerin gerçek ortamda çalıştığının kanıtı değildir. README'de P2P katmanının mevcut olmasına rağmen güncel iletişimin relay üzerinden yürüyebildiğine ilişkin sınırlama belirtilmiştir. Gerçek P2P davranışı test edilmelidir.
-
-### Geçiş ilkesi
-
-- PySide6 arayüzü ayrı bir `desktop/` paketi altında geliştirilecek.
-- İletişim, şifreleme ve oda mantığı mümkün olduğunca UI'dan bağımsız tutulacak.
-- Tkinter'a bağlı kodlar yeni arayüze taşınmayacak. Geçiş tamamlanana kadar eski kod kaynak kontrolünde geri dönüş noktası olarak tutulacak; yeni masaüstü giriş noktası PySide6 olacak.
-- Mevcut çalışan özellikler test edilmeden silinmeyecek veya yeniden yazılmayacak.
-
-## 5. Önerilen hedef klasör yapısı
-
-```text
-Schat/
-├── main.py                    # PySide6 giriş noktası
-├── requirements.txt
-├── plan.md
-├── secretchat/                # UI'dan bağımsız çekirdek mümkün olduğunca burada
-│   ├── crypto.py
-│   ├── messages.py
-│   ├── signaling.py
-│   ├── p2p.py
-│   ├── room.py
-│   ├── storage.py
-│   └── ...
-├── desktop/
-│   ├── main.py                # Yeni PySide6 giriş noktası
-│   ├── app.py
-│   ├── windows/
-│   │   ├── main_window.py
-│   │   ├── settings_window.py
-│   │   └── verification_window.py
-│   ├── views/
-│   │   ├── welcome_view.py
-│   │   ├── active_sessions_view.py
-│   │   ├── create_room_view.py
-│   │   ├── join_room_view.py
-│   │   └── chat_view.py
-│   ├── components/
-│   │   ├── sidebar.py
-│   │   ├── session_item.py
-│   │   ├── chat_bubble.py
-│   │   └── message_input.py
-│   ├── styles/
-│   │   ├── dark.qss
-│   │   └── light.qss
-│   └── resources/
-└── tests/
-```
-
-Klasörler mevcut kodla karşılaştırılarak kademeli oluşturulacak; sırf bu şemaya uymak için çalışan modüller gereksiz yere taşınmayacak.
-
-## 6. Yol haritası ve adım adım görevler
-
-### Aşama 0 — Projeyi güvenli geliştirme ortamına alma
-
-- [x] ZIP'i ayrı bir çalışma klasörüne çıkar.
-- [x] Git deposunda yeni bir dal aç: `feature/pyside6-desktop`.
-- [x] Python sürümünü ve mevcut bağımlılıkları kaydet.
-- [x] Sanal ortam oluştur ve bağımlılıkları kur.
-- [x] Mevcut testleri çalıştır; başlangıç sonuçlarını kaydet.
-- [x] Testlerin çalışmamasına neden olan eksik bağımlılıkları ve ortam sorunlarını kod hatalarından ayır.
-- [ ] Mevcut uygulamanın temel akışlarını elle doğrula: oda oluşturma, odaya katılma, mesajlaşma, SAS ve görsel paylaşımı.
-
-**Tamamlanma ölçütü:** Başlangıç test sonucu ve mevcut davranış envanteri yazılı; geri dönüş için temiz Git noktası mevcut.
-
-### Aşama 1 — Çekirdek ile arayüz arasındaki sınırı belirleme
-
-- [x] `ui.py`, `components.py`, `theme.py`, `emoji_picker.py` gibi arayüz bağımlı modülleri incele.
-- [x] `room.py`, `crypto.py`, `messages.py`, `signaling.py`, `p2p.py`, `storage.py` bağımlılıklarını haritala.
-- [x] Çekirdeğin Tkinter import etmediğini doğrula; varsa UI bağımlılığını adaptör/arayüz katmanına taşı.
-- [x] UI'nın çağıracağı dar bir uygulama servisi/API tasarla: oda oluştur, odaya katıl, mesaj gönder, ayrıl, durum al.
-- [x] Ağ olaylarını PySide6 ana iş parçacığını kilitlemeden iletmek için Qt signals/slots veya uygun worker yapısı tasarla.
-- [x] Şifreleme/anahtar işlemlerini UI koduna taşımamaya dikkat et.
-
-**Tamamlanma ölçütü:** PySide6 ekranları çekirdek modülleri doğrudan yönetmek yerine tanımlı servis katmanını kullanıyor.
-
-### Aşama 2 — PySide6 temel uygulaması ve tasarım sistemi
-
-- [x] PySide6'yı sanal ortama kur ve sürümünü sabitle.
-- [x] `desktop/main.py` giriş noktasını oluştur.
-- [x] Ana pencere boyutları, minimum boyut, pencere davranışı ve ölçeklenebilir yerleşimi ayarla.
-- [x] Renk değişkenleri, yazı tipleri, boşluklar, köşe yuvarlaklıkları ve buton stillerini belirle.
-- [x] Koyu temayı varsayılan; açık temayı desteklenen alternatif olarak oluştur.
-- [x] Klavye erişilebilirliği, odak göstergeleri ve okunabilir kontrastı kontrol et.
-- [x] Pencere yeniden boyutlandırıldığında yerleşimin bozulmadığını test et.
-
-**Tasarım yönü:** Koyu antrasit zemin, mor/violet vurgu, sade kartlar, yuvarlatılmış köşeler ve gereksiz dekorasyondan kaçınan modern masaüstü görünümü.
-
-### Aşama 3 — Gizlilik odaklı ana navigasyon ve ekranlar
-
-- [x] Sol navigasyona yalnızca: Aktif oturumlar, Yeni oda oluştur, Odaya katıl, Güvenlik durumu, Bağlantı durumu, Ayarlar, Hakkında ekle.
-- [x] Kişiler, kaydedilen mesajlar, son görüşmeler ve kalıcı sohbet arşivi bölümlerini tasarıma ekleme.
-- [x] İlk açılış/karşılama ekranı oluştur (`desktop/windows/welcome_dialog.py`; ayarlardan yeniden açılabilir).
-- [x] Oda oluşturma ekranını oluştur.
-- [x] Oda koduyla katılma ekranını oluştur.
-- [x] Aktif oturumlar görünümünü oluştur; yalnızca mevcut oturumları göster.
-- [x] Sohbet görünümünü ve mesaj yazma alanını oluştur.
-- [x] SAS doğrulama penceresini oluştur.
-- [x] Güvenlik ve bağlantı durumlarını renk dışında metin/ikonla da anlat.
-- [x] Ayarlar ekranında tema, bildirim ve gizlilik seçeneklerini grupla (üç `QGroupBox`; bildirim aç/kapa ve içerik gizleme kalıcı, gerçek davranışa bağlı).
-
-**Tamamlanma ölçütü:** Ekranlar gerçek ağ bağlantısı olmadan örnek verilerle gezilebilir ve navigasyon kararıyla tutarlıdır.
-
-### Aşama 4 — Mesajlaşma çekirdeği entegrasyonu
-
-- [x] Oda oluşturma servisini PySide6 arayüzüne bağla.
-- [x] Odaya katılma servisini bağla.
-- [x] Gelen mesajları güvenli biçimde UI'ya ilet.
-- [x] Giden mesajları çekirdek üzerinden gönder.
-- [x] Ağ işlemlerinin UI'ı dondurmadığını doğrula.
-- [x] Bağlanıyor/bağlandı/yeniden bağlanıyor/bağlantı kesildi durumlarını ekle (`SignalingChannel` durum makinesi + üstel geri çekilmeyle yeniden bağlanma).
-- [x] P2P veya relay yolunu doğru kaynaktan gelen durum bilgisiyle göster (`room.transport` → `SessionController.get_status()` → Bağlantı durumu sayfası; sabit metin kaldırıldı).
-- [x] Yinelenen mesaj, yeniden bağlanma ve oda üyeliği değişimlerini test et (DATA zarfı replay tekilleştirme, UI `msg_id` yinelenmesi, bağlantı durumu ve yeniden bağlanma testleri; üyelik değişimi testleri mevcut).
-- [x] SAS doğrulaması tamamlanmadan güvenli oturum kuruldu izlenimi verme.
-- [x] Görsel/dosya paylaşımını mevcut medya ve şifreleme akışıyla entegre et (E2EE fotoğraf paylaşımı canlı broker'da uçtan uca doğrulandı; genel dosya türü protokolü bu sürümde bulunmuyor).
-
-**Tamamlanma ölçütü:** İki ayrı uygulama örneği arasında uçtan uca temel sohbet akışı çalışıyor ve UI yanıt verebilir kalıyor.
-
-### Aşama 5 — Gizlilik, güvenlik ve veri minimizasyonu
-
-- [x] Mesajların varsayılan olarak diske yazılmadığını doğrula.
-- [x] Uygulama/oda kapanışında geçici bellek verilerini mümkün olduğunca temizle.
-- [x] Loglarda mesaj gövdesi, anahtar, oda sırrı veya hassas içerik bulunmadığını denetle.
-- [x] Hata raporları ve crash loglarının hassas veri sızdırmadığını kontrol et; ham istisna metinlerini arayüzden kaldır.
-- [x] Oda kodu, takma ad, zamanlama ve paket boyutu gibi metadata görünürlüğünü belgele.
-- [x] Anahtar yaşam döngüsü, replay koruması ve grup anahtarı rotasyonunu incele; ileri gizlilik sınırlamalarını belgeledim.
-- [x] Bağımsız güvenlik incelemesi yapılmadan “tam anonim”, “iz bırakmaz” veya “Signal seviyesinde güvenli” gibi iddialar kullanma (kod ve doküman taraması temiz: 0 eşleşme).
-- [x] İsteğe bağlı dosyaya kaydetme varsa varsayılan kapalı tut ve açık onay iste (`ChatStore.file_path = None` varsayılan RAM modu; PySide6 arayüzünde diske kayıt etkin değil).
-
-**Tamamlanma ölçütü:** Tehdit modeli, veri akışı ve bilinen sınırlamalar dokümante edilmiş; kritik güvenlik testleri tanımlanmış.
-
-### Aşama 6 — Kalite, kullanılabilirlik ve erişilebilirlik
-
-- [x] Hatalı oda kodu, erişilemeyen broker, bağlantı kesilmesi ve dosya hataları için anlaşılır hata mesajları ekle (otomatik doğrulandı: hatalı kod, bozuk görsel ve 8 MB üstü dosya yolsuz hata verir).
-- [x] Temel klavye gezinmesini kontrol et: katılma formunda Tab sırası oda kodu → takma ad → katıl düğmesi; odak sınırı görünüyor.
-- [x] Form etiketleri ve erişilebilir adlar uygulandı; Windows erişilebilirlik ağacında oda kodu, rumuz ve gezinme adları okundu.
-- [x] Yüksek DPI ve farklı ekran boyutlarını test et (`820×560`, `1180×760`, `1920×1080` boyutlarında koyu/açık tema sidebar taşma testi geçti; gerçek Windows %125/%150 DPI gözle kontrolü beta listesinde).
-- [x] Koyu/açık tema kontrastını kontrol et: koyu tema 16/16 WCAG AA geçti; açık temada `eyebrow` (`#746B7E`, 4.33:1) `#635B6C` olarak koyulaştırıldı.
-- [x] Mesaj uzunluğu, emoji, Türkçe karakter ve dosya boyutu sınırlarını test et (4000 karakter sınırı, Türkçe/emoji gönderim ve 8 MB üstü görsel reddi otomatik testlerle geçti).
-- [x] Uygulama kapanışı ve yeniden başlatma davranışını test et (oturum kapanışında geçici UI state temizliği ve tema kalıcılığı doğrulandı).
-- [x] Boş oturumla kapatıp yeniden açınca seçili açık tema tercihi korundu.
-- [x] Birden fazla eşzamanlı oda ve kullanıcı senaryolarını test et (aynı anda ikinci oda açma engeli ve tek oturum kuralı otomatik doğrulandı; canlı çok katılımcılı test beta listesinde).
-- [x] Mesaj yazma alanında çekirdeğin 4000 karakter sınırını uygula; bozuk/uygunsuz görsel hatalarını kullanıcıya dosya yolu veya ham istisna göstermeden açıklanabilir duruma getir.
-- [x] Kaynak incelemesi: mesaj metni sanitize edilip sınırlanıyor; görsel giriş 8 MB, boyut 1024 px ve base64 220 kB ile sınırlı; oturum denetleyicisi aynı anda tek oda nesnesi tutuyor ve kapanışta oturumu temizliyor. Bunların çalışma zamanı davranışı beta listesinde hâlâ doğrulanmalı.
-- [x] Kullanıcının dar pencere ekran görüntüsündeki görsel yerleşim sorunları ve yatay arka plan şeritleri düzeltildi: `QWidget` genel `background` kuralı kaldırılıp `QLabel` şeffaf yapıldı; logo/sidebar boyutları kompaktlaştırılarak `820×560` ve `1180×760` boyutlarında taşma giderildi (`overflow: +225px → -1px` ve `+25px → -201px`); boş oturum kartına `addStretch(1)` eklendi.
-
-### Aşama 7 — Masaüstü paketleme ve yayın
-
-- [x] Windows için PyInstaller paketini oluştur (`dist/Schat.exe`, `dist/Schat-Windows.zip`, `dist/Schat.exe.sha256`; `build_exe.bat` üçünü otomatik üretip checksum'ı doğruluyor).
-- [ ] Linux paketleme/çalıştırma sürecini doğrula (`build_exe.sh` çalıştırılabilir, `desktop/assets`, SHA-256 yan dosyası ve `PYTHON` geçersiz kılma içeriyor; gerçek Linux ortamı gerekiyor: `required: <Linux host>`).
-- [ ] macOS derleme ve imzalama gereksinimlerini ayrı doğrula (`schat.icns`, macOS `.app` derlemesi ve `release.yml` hazır; Apple Developer imza kimliği ve gerçek macOS ortamı gerekiyor: `required: <macOS host + signing identity>`).
-- [x] Sürüm numarası ve değişiklik günlüğü oluştur (`CHANGELOG.md`, `0.1.0-beta.1`).
-- [x] GitHub Releases üzerinden test sürümü yayınla (`v0.1.0-beta.1`, `https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.1`; `Schat.exe`, `Schat.exe.sha256` ve `Schat-Windows.zip` yüklendi).
-- [x] Kurulum, güncelleme ve kaldırma yönergelerini yaz (`docs/install-guide.md`).
-- [x] Kullanıcıdan hata raporu alırken hassas veri toplamayan şablon hazırla (`.github/ISSUE_TEMPLATE/bug_report.yml`).
-
-## 7. MVP kapsamı
-
-### MVP'de bulunacak
-
-- Masaüstü uygulaması (ilk hedef Windows).
-- PySide6 modern arayüz.
-- Oda oluşturma ve oda koduyla katılma.
-- Bire bir ve grup sohbeti (mevcut çekirdeğin doğrulanmış destek kapsamına göre).
-- Takma adın isteğe bağlı kullanımı/otomatik takma ad.
-- E2EE ve SAS doğrulama akışı (testleri geçmesi şartıyla).
-- P2P denemesi ve relay fallback; gerçek bağlantı yolu kullanıcıya doğru gösterilmeli.
-- Yeniden bağlanma ve bağlantı durumu.
-- RAM varsayılanlı geçici mesajlar.
-- Temel görsel paylaşımı.
-- Koyu ve açık tema.
-- Güvenlik ve bağlantı durumu ekranları.
-
-### MVP dışında tutulacak
-
-- Kişi rehberi ve kalıcı arkadaş listesi.
-- Kaydedilen mesajlar/favoriler.
-- Kalıcı sohbet geçmişi ve bulut senkronizasyonu.
-- Sosyal akış, takip sistemi ve profil keşfi.
-- Sesli/görüntülü arama.
-- Mobil ve web istemcileri.
-- Abonelik/paywall ile temel güvenlik özelliklerini kısıtlama.
-
-## 8. Test ve başarı ölçütleri
-
-Bunlar başlangıç hedefleridir; mevcut performans ölçümü değildir.
-
-- Temel oda oluşturma/katılma akışlarının tekrarlanabilir biçimde çalışması.
-- Mesaj kaybı, yinelenen mesaj ve reconnect senaryolarının otomatik test edilmesi.
-- Şifreleme ve SAS akışlarının pozitif/negatif testleri.
-- UI'nın ağ işlemi sırasında donmaması.
-- Loglarda hassas içerik bulunmaması.
-- Yayın öncesi kritik/ağır güvenlik hatası bulunmaması.
-- İlk dış test grubundan kullanılabilirlik ve hata geri bildirimi alınması.
-
-## 9. Geliştirme çalışma kuralları
-
-1. Bir seferde tek aşamaya odaklan.
-2. Her değişiklikten önce ilgili testleri çalıştır.
-3. Çalışan çekirdek kodunu gerekmedikçe yeniden yazma.
-4. Her önemli değişiklikte küçük Git commit'i oluştur.
-5. Güvenlik iddialarını test veya denetim kanıtı olmadan büyütme.
-6. UI metinlerinde bağlantı ve şifreleme durumunu olduğundan iyi gösterme.
-7. Proje yarıda kalırsa aşağıdaki oturum kaydını güncelle.
-
-## 10. İlerleme kaydı
-
-### Son tamamlanan aşama
-
-- Ürün yönü, PySide6 geçişi ve gizlilik odaklı navigasyon kararları netleştirildi; ayrıntılı aktarım özeti `docs/chat-handoff.md` dosyasında.
-- Python 3.12.10 proje içine `.tools/python312` altında kuruldu; `.venv` oluşturuldu ve runtime/geliştirme paketleri yüklendi.
-- `feature/pyside6-desktop` dalı ve `3036f1a` başlangıç commit'i oluşturuldu.
-- `desktop/` altında PySide6 uygulaması oluşturuldu; oda oluşturma/katılma, SAS, metin/fotoğraf, düzenleme/silme, katılımcı ve açık/koyu tema akışları bağlandı.
-- Kök `main.py` PySide6 uygulamasını başlatıyor; Tkinter UI modülleri ve onlara bağlı eski arayüz testleri kaldırıldı.
-- Oda katmanına katılımcı listesi callback'i eklendi; tuzak oda kodları bağlantı başlamadan loglanıp reddediliyor.
-- Eski arayüzün kullanılmayan görsel önizlemeleri ve tema ekran görüntüsü araçları kaldırıldı.
-
-### Şu anki durum
-
-- [x] Schat kaynak ZIP'i incelendi.
-- [x] PySide6 masaüstü arayüzü tercih edildi.
-- [x] Gizlilik odaklı, oturum temelli navigasyon kararı alındı.
-- [x] Son iki Schat sohbetindeki kararlar `docs/chat-handoff.md` içine aktarıldı.
-- [x] UI ile çekirdek arasındaki mevcut Tkinter import sınırı tarandı.
-- [x] Python 3.12 tabanlı geliştirme ortamı ve PySide6 hazırlandı.
-- [x] Çekirdek ve PySide6 servis testleri başarıyla çalıştırıldı; çevrimdışı çalıştırmada ağ testleri atlandı.
-- [x] Çekirdek/UI sınırı için Qt sinyalli oda uygulama servisi oluşturuldu.
-- [x] PySide6 navigasyon, oda oluşturma/katılma, SAS doğrulama, metin/fotoğraf ve mesaj düzenleme/silme akışları bağlandı.
-- [x] Katılımcı listesi ve MQTT/TLS relay durumu gösteriliyor; P2P'nin etkin olmadığı açıkça belirtiliyor.
-- [x] Boş takma ad için otomatik rumuz ve geçersiz rumuz geri bildirimi eklendi.
-- [x] Açık/koyu tema seçimi cihazda saklanıyor.
-- [x] Kullanılmayan Tkinter UI modülleri ve yalnızca onlara ait test/araçlar temizlendi.
-
-### Bu oturumdaki test/ortam bulguları
-
-- Python 3.12.10 `.tools/python312` altına kuruldu; `.venv` Python 3.12 ile oluşturuldu.
-- PySide6 Essentials 6.12.1 ve kilitli runtime/dev paketleri kuruldu; `pip check` temiz.
-- Pencere başlatma kontrolünde 7 sayfa ve Qt sinyalli `SessionController` oluşturuldu.
-- Oda açma/katılma ve SAS onayları arka plan iş parçacıklarından yönetiliyor; sohbet kapanışında oda durdurulup geçici oturum görünümü temizleniyor.
-- Fotoğraf önizlemesi, kendi mesajını düzenleme/silme ve katılımcı callback'i yeni arayüzde mevcut.
-- Açık/koyu QSS temaları eklendi; Windows paketleme komutu iki tema dosyasını da exe'ye dahil ediyor.
-- Eski Tkinter UI dosyaları, font/tema/yerleşim testleri ve Tkinter-only görsel dönüştürücü kaldırıldı; çekirdek, protokol, kripto, depolama ve honeypot testleri korundu.
-- Kök `main.py` yeni PySide6 giriş noktası oldu.
-- Hata ayıklama smoke kontrolünde metin/fotoğraf satırları, düzenleme/silme sinyalleri ve katılımcı etiketi görüntülendi; `pip check` temiz.
-- PyInstaller 6.22.3 ile `dist/Schat.exe` oluşturuldu (49.2 MB); arşiv listesinde `desktop/styles/dark.qss` ve `light.qss` ikisi de bulundu.
-- Gerçek MQTT/TLS bağlantısında Host ve Client SAS değerleri eşleşti; iki yönde test mesajları iletildi.
-- Host'un kendi sistem mesajı relay yankısı üye olmayan gönderici gibi loglanıyordu; `secretchat/room.py` içinde bu yankı güvenli biçimde yok sayılacak şekilde düzeltildi ve canlı kontrol tekrar temiz geçti.
-- Düzeltmeden sonra Windows exe yeniden oluşturuldu (49,220,262 bayt); arşivde koyu ve açık tema QSS dosyaları doğrulandı.
-- `tests/test_session_controller.py` eklendi: oda oluşturma/mesaj gönderme, tuzak oda kodunu bağlantıdan önce reddetme ve oturum kapanış temizliği kapsanıyor.
-- `SKIP_NET=1 .venv\\Scripts\\python.exe -m pytest -q` sonucu: 49 geçti, 2 ağ testi atlandı. PySide6 servis testleri tek başına da 3/3 geçti.
-- Çevrim içi testler dahil tam paket `pytest -q` ile 51 geçti (34,63 sn).
-- `build_exe.bat` sabitlenmiş bağımlılıklarla başarıyla çalıştı; son `dist/Schat.exe` 49,219,705 bayt. Arşivde iki QSS tema dosyası bulundu.
-- Son exe Explorer'dan açıldı. Kullanıcı oda kurma/katılma ekranında sorun olmadığını doğruladı.
-- `dist/Schat.exe.sha256` yan dosyası oluşturuldu; `dist/Schat-Windows.zip` içine exe ve checksum eklendi, ZIP içeriği ve SHA-256 eşleşmesi doğrulandı.
-- İlk dış test grubu için Windows beta kontrol listesi `docs/beta-smoke-test.md` içinde hazırlandı.
-- Windows geliştirme derlemesi ve teslim bilgileri `docs/windows-release.md` içine yazıldı; README bu nota yönlendiriyor ve var olmayan CI iddiası kaldırıldı.
-- `dist/Schat.exe` Windows Dosya Gezgini'nden çift tıklanınca açıldı ve ana ekran göründü. Konsollu tanılama derlemesinde gezinme ve tema düğmesi de çalıştı.
-- Geçişte kullanılmayan `_repro_chat` görüntüleri/scripti, eski tema önizlemeleri, `THEME.md`, `docs/theme_*.png`, `tools/shot_theme.py` ve `tools/smoke_theme.py` kaldırıldı.
-- Tkinter importları ve Tkinter'a özgü fotoğraf dönüştürücü yeni uygulamadan kaldırıldı.
-
-### Sıradaki somut adım
-
-1. `dist/Schat.exe` beta derlemesini gerçek Windows masaüstünde (ve %125/%150 DPI ölçeğinde) açıp ilk karşılama, ayarlar grupları, SAS onayı ve fotoğraf önizlemesini gözle doğrula; ardından `docs/beta-smoke-test.md` listesindeki canlı çok katılımcı/aktif oturum kapatma adımlarını çalıştır.
-
-### 2026-12-25 — Aşama 6 UI/kontrast düzeltmesi ve sınır testleri
-
-- **Tarih:** 2026-12-25
-- **Tamamlanan işler:**
-  - `desktop/styles/dark.qss` ve `desktop/styles/light.qss`: `QWidget` global `background` kuralı kaldırıldı, `QMainWindow`/`QDialog`/`QMessageBox`/`QInputDialog`/`QFileDialog` için arka plan tanımlandı, `QLabel { background: transparent; }` eklendi; böylece etiketlerdeki ve `contentCard` içindeki yatay arka plan şeritleri giderildi.
-  - Açık temada `#eyebrow` kontrastı `#746B7E` (4.33:1) → `#635B6C` olarak yükseltildi (koyu temada ölçülen 16/16 çift WCAG AA geçti).
-  - `desktop/windows/main_window.py`: sidebar genişliği `248 → 232`, `brandLogo` yüksekliği `202 → 102` (ölçek `118×96`), nav buton padding'i `12×13 → 8×12` ve divider/margin boşlukları dengelenerek `sidebar_hint` `763 → 537` px'e indirildi (`820×560` dar pencerede `overflow: +225 → -1`, `1180×760` normal pencerede `+25 → -201`).
-  - `sessions` sayfasında `contentCard` dikeyde `stretch=1` aldı; boş oturum görünümüne `addStretch(1)` eklenerek aşırı dikey aralıklar kaldırıldı; aktif oda yan paneli `218 → 188` px yapıldı.
-  - `tests/test_session_controller.py`: aynı anda ikinci oda açma engeli, Türkçe/emoji mesaj gönderimi ve bozuk görsel hatasında dosya yolu sızdırmama testleri eklendi.
-- **Değiştirilen dosyalar:** `desktop/styles/dark.qss`, `desktop/styles/light.qss`, `desktop/windows/main_window.py`, `tests/test_session_controller.py`, `plan.md`
-- **Çalıştırılan testler ve sonuçları:**
-  - Çevrimdışı: `SKIP_NET=1 .\.venv\Scripts\python.exe -m pytest -q` → **52 geçti, 2 atlandı (0,95 sn)**.
-  - Tam paket (canlı MQTT/TLS ağ testleri dahil): `.\.venv\Scripts\python.exe -m pytest -q` → **54 geçti (56,82 sn)**.
-- **Dağıtım derlemesi:** PyInstaller 6.22.3 ile `dist/Schat.exe` yeniden derlendi (**50,212,007 bayt**), `dist/Schat-Windows.zip` (**49,877,288 bayt**) ve `dist/Schat.exe.sha256` yenilendi. SHA-256: `f516dd07f11b7310aa485964b4e5a2f318c8c46b7413a0bdda72140af208ee55`. Arşivde 2 QSS dosyası ve 4 marka/ikon dosyası doğrulandı; ZIP checksum eşleşmesi doğrulandı.
-- **Bilinen hatalar/engeller:** Gerçek Windows DPI ölçekleme, ekran okuyucu ve canlı ağda çok katılımcı/aktif kapatma testleri henüz kullanıcı tarafından çalıştırılmadı.
-- **Son Git commit:** `b7070df` (değişiklikler çalışma ağacında commit bekliyor)
-- **Bir sonraki tek somut adım:** Yeni `dist/Schat.exe` derlemesini gerçek Windows penceresinde ve yüksek DPI ölçeğinde açıp görsel yerleşimi doğrulamak; ardından değişiklikleri commit'lemek ve açık kalan Aşama 6 canlı kontrollerini tamamlamak.
-
-### 2026-12-25 — Schat görsel kimlik yenilemesi
-
-- Kullanıcının sağladığı logo ve arayüz referansından koyu/açık marka görselleri ve Windows uygulama simgesi üretildi.
-- PySide6 kenar çubuğuna marka görseli eklendi; tema değişince koyu/açık logo güncelleniyor. Aktif oda ekranı oda bilgisi/katılımcılar ve mesajlaşma panelleri olarak ayrıldı.
-- Koyu ve açık QSS temaları antrasit/mor ve açık/lavanta paletiyle, daha belirgin odak, buton, kart, mesaj balonu ve kaydırma stilleriyle yenilendi.
-- Uygulama penceresi ve PyInstaller için Schat simgesi bağlandı; build scripti `desktop/assets` klasörünü pakete ekliyor.
-- `.venv` Python 3.12.10 ile tam test paketi: 51 geçti (34,42 sn).
-- Global Python 3.14 ortamında PySide6 kurulu olmadığından ilk test denemesi toplanma aşamasında başarısız oldu; doğru proje ortamında tam test başarılı.
-- Oda paneli düzeni dahil son kaynak değişikliklerinden sonra `.venv\Scripts\python.exe -m pytest -q`: 51 geçti (45,88 sn).
-- Son güvenlik düzeltmeleriyle `dist/Schat.exe` yeniden derlendi (51,243,263 bayt); ZIP/checksum yenilendi. Tam paket 52 test geçti. SHA-256: `c0074d454850bfd0a65f449761890b8d51a2c12b6e121fd0ed4ef24ae4b32cb7`.
-- Güncel derlemeyi CUA ile başlatma denemesi araç onayında reddedildi; yeni sürümün UI açılış kontrolü beta smoke testine eklendi. Önceki derlemenin açılış doğrulaması ve oda akışı kullanıcı tarafından onaylanmıştı.
-- Kullanıcı dış kullanıcı geri bildirimi adımını atlamayı seçti; planın sıradaki işi Aşama 5 gizlilik/güvenlik denetimi olarak değiştirildi.
-
-### 2026-12-26 — Aşama 0–4 tamamlama, bağlantı durumu ve dağıtım hazırlığı
-
-- **Tarih:** 2026-12-26
-- **Tamamlanan işler:**
-  - Aşama 0–4 kalan maddeleri kod/test düzeyinde tamamlandı: ilk açılış karşılama ekranı, gruplanmış tema/bildirim/gizlilik ayarları, çekirdek kaynaklı bağlantı durumu makinesi ve yeniden bağlanma, `SessionController.get_status()` dar okuma API'si, mesaj yinelenmesi koruması ve canlı E2EE fotoğraf + SAS eşitliği testi.
-  - Gerçek `schat.ico` / `schat.icns` üretildi (`tools/make_icons.py`); `build_exe.bat` artık `Schat.exe.sha256` ve `Schat-Windows.zip` üretip ZIP checksum'ını doğruluyor; `build_exe.sh` çalıştırılabilir, macOS `.icns` destekli ve SHA-256 yan dosyası üretiyor.
-  - `.github/workflows/build.yml` doğru uygulama adı/varlıklarla düzeltildi; tag/manual tetiklemeli `.github/workflows/release.yml` eklendi; `pytest-timeout==2.4.0` dev bağımlılığa eklendi.
-  - README, kurulum/güncelleme/kaldırma yönergesi, Windows dağıtım notları ve `CHANGELOG.md` güncel derleme ve test sayılarıyla eşitlendi.
-- **Değiştirilen dosyalar:** `desktop/main.py`, `desktop/windows/main_window.py`, `desktop/windows/welcome_dialog.py`, `desktop/styles/{dark,light}.qss`, `desktop/services/session_controller.py`, `secretchat/{signaling,room}.py`, `build_exe.bat`, `build_exe.sh`, `requirements-dev.txt`, `.github/workflows/{build,release}.yml`, `tools/{make_icons,package_release}.py`, `tests/{test_protocol,test_integration,test_ui_stage6,test_ui_welcome_settings_connection}.py`, `docs/{windows-release,install-guide}.md`, `README.md`, `CHANGELOG.md`, `plan.md`.
-- **Çalıştırılan testler ve sonuçları:**
-  - Çevrimdışı `SKIP_NET=1 .\.venv\Scripts\python.exe -m pytest -q` → **65 geçti, 2 atlandı (3,56 sn)**.
-  - Tam paket `.\.venv\Scripts\python.exe -m pytest -q` → **68 geçti (71,87 sn)**; `tests/test_integration.py` → **3 geçti (142,35 sn)**.
-  - `build_exe.bat` → `dist/Schat.exe` **53,897,633 bayt**, SHA-256 `5aa174aab0df731b956c64f4fe66964b41909c71c9d10a895298c4bf681bcff7`; `dist/Schat-Windows.zip` **53,564,636 bayt** (checksum eşleşmesi ve 6/6 varlık doğrulandı).
-- **Bilinen hatalar/engeller:** `required: <Linux host>` (Linux derleme/çalıştırma doğrulaması), `required: <macOS host + signing identity>` (macOS `.app`, codesign/notarization); gerçek ekran okuyucu, Windows %125/%150 DPI ve canlı çok katılımcı/aktif oturum kapatma insan kontrolleri beta listesinde açık. P2P taşıması ve genel dosya paylaşımı bu sürümde etkin değil.
-- **Son Git commit:** `34adfcf` (yayınlanan `v0.1.0-beta.1` etiketi bu commit'te; yayın sonrası belge/yayın aracı düzeltmeleri takip eden commit'te).
-- **GitHub Releases:** `v0.1.0-beta.1` yayınlandı (`https://github.com/Talatberke/Schat/releases/tag/v0.1.0-beta.1`), üç yapıt doğrulandı.
-- **Bir sonraki tek somut adım:** `dist/Schat.exe` beta derlemesini gerçek Windows masaüstünde (%125/%150 DPI dahil) açıp karşılama, ayarlar, SAS onayı ve fotoğraf önizlemesini gözle doğrula; `docs/beta-smoke-test.md` listesindeki canlı çok katılımcı/aktif oturum kapatma adımlarını tamamla.
-
-### Oturum sonu kaydı şablonu
-
-Her çalışma oturumundan sonra doldur:
-
-- **Tarih:**
-- **Tamamlanan işler:**
-- **Değiştirilen dosyalar:**
-- **Çalıştırılan testler ve sonuçları:**
-- **Bilinen hatalar/engeller:**
-- **Son Git commit:**
-- **Bir sonraki tek somut adım:**
-
-## 11. Yeni sohbette devam etme talimatı
-
-Bu projeye devam ederken önce `plan.md` dosyasını oku. Tamamlanmış işleri tekrar yapma. “İlerleme kaydı” ve “Sıradaki somut adım” bölümlerini esas al. Önce ilgili dosyaları incele, ardından küçük ve test edilebilir değişiklikler yap. Mevcut şifreleme ve iletişim çekirdeğini koru; PySide6 arayüzünü ayrı katmanda geliştir. Gizlilik kararlarına aykırı kişi listesi, kayıtlı mesaj veya varsayılan kalıcı sohbet geçmişi ekleme. Her oturum sonunda plan dosyasını güncelle.
+# Uygulama Güvenlik ve Mantık Denetim Planı
+
+Bu rapor, `C:\Users\Berke\Desktop\Schat` projesinin salt-okunur (read-only) kaynak kodu ve mimari güvenlik/mantık denetimi sonucunda hazırlanmıştır. Denetim kapsamında hiçbir kaynak kod, yapılandırma dosyası veya betik değiştirilmemiş, yalnızca bu `plan.md` dosyası oluşturulmuştur.
+
+---
+
+## 1. Kapsam ve Saldırı Yüzeyi Özeti
+
+### İncelenen Dosyalar
+- **Çekirdek Kriptografi, Ağ ve Oturum Katmanı (`secretchat/`):**
+  - `secretchat/crypto.py` (satır 1–207)
+  - `secretchat/security.py` (satır 1–86)
+  - `secretchat/config.py` (satır 1–82)
+  - `secretchat/messages.py` (satır 1–246)
+  - `secretchat/signaling.py` (satır 1–386)
+  - `secretchat/media.py` (satır 1–163)
+  - `secretchat/storage.py` (satır 1–92)
+  - `secretchat/p2p.py` (satır 1–171)
+  - `secretchat/honeypot.py` (satır 1–227)
+  - `secretchat/nicknames.py` (satır 1–61)
+  - `secretchat/stun.py` (satır 1–102)
+  - `secretchat/room.py` (satır 1–1277)
+- **Masaüstü Arayüz ve Servis Katmanı (`desktop/`):**
+  - `desktop/main.py` (satır 1–62)
+  - `desktop/services/font_service.py` (tümü)
+  - `desktop/services/session_controller.py` (satır 140–401)
+  - `desktop/services/chat_export.py` (satır 1–94)
+  - `desktop/widgets/toggle_switch.py` (tümü)
+  - `desktop/widgets/message_actions.py` (tümü)
+  - `desktop/widgets/icons.py` (tümü)
+  - `desktop/widgets/effects.py` (tümü)
+  - `desktop/widgets/controls.py` (tümü)
+  - `desktop/windows/main_window.py` (tümü)
+  - `desktop/windows/welcome_dialog.py` (satır 1–89)
+  - `desktop/styles/dark.qss` ve `desktop/styles/light.qss` (tümü)
+- **Bağımlılık Dosyaları:**
+  - `requirements.txt` ve `requirements-lock.txt` (tümü)
+
+### İncelenemeyen / Doğrulanamayan Dosyalar (`Doğrulanamadı`)
+- `main.py` (kök dizin) — `Doğrulanamadı`
+- `build_exe.bat`, `build_exe.sh`, `Schat.spec` — `Doğrulanamadı`
+- `desktop/widgets/emoji_picker.py` — `Doğrulanamadı`
+- `desktop/services/session_controller.py` (satır 1–139) — `Doğrulanamadı`
+- `tools/`, `.github/` dizinleri — `Doğrulanamadı`
+- `requirements-dev.txt` — `Doğrulanamadı`
+
+### Giriş Noktaları (Attack Surface / Entry Points)
+1. **Herkese Açık MQTT Sinyalleşme Aracıları (`secretchat/signaling.py:34-40`):** `broker.emqx.io:8883`, `test.mosquitto.org:8883`, `broker.emqx.io:8084` üzerinden kimlik doğrulamasız `sc/v4/{code}/ctrl` ve `sc/v4/{code}/data` konuları.
+2. **Protokol Zarfı İşleyicileri (`secretchat/room.py`):** `Host._on_hello`, `Host._on_hb_ack`, `Host._on_bye`, `Client._on_hello_back`, `Client._on_members` ve şifreli veri kanalı mesajları.
+3. **Medya Çözümleme (`secretchat/media.py`):** Gelen görsel bayt dizilerinin magic byte kontrolü ve Pillow ile açılması.
+4. **Dışa Aktarma ve Disk Logları (`desktop/services/chat_export.py`, `secretchat/storage.py`, `secretchat/honeypot.py`):** Düz metin sohbet dışa aktarma ve güvenlik günlükleri.
+5. **Harici Ağ İstekleri (`desktop/services/font_service.py`, `desktop/windows/main_window.py`):** Google Fonts HTTPS uç noktalarına (`fonts.google.com`, `fonts.googleapis.com`, `fonts.gstatic.com`) yapılan istekler.
+
+### En Kritik Risk Alanları
+1. **El Sıkışma (Handshake) ve Tekrar Oynatma (Replay) Koruması:** `HELLO` ve `MEMBERS` mesajlarında zaman damgası tazelik (`_ts_fresh`) ve epoch monotonluk denetimlerinin eksik olması; aynı `nick` ile bekleyen el sıkışmanın üzerine yazılabilmesi (DoS/durum bozulması).
+2. **Hız Sınırlayıcı (Rate Limiter) Atlatma ve Yanlış Anahtarlama:** `KeyedRateLimiter.allow()` dolduğunda tüm kovaların toplu temizlenmesi ve istemci tarafında kimlik bağlaması doğrulanmadan önce `payload.sender` ile sınırlama yapılması.
+3. **Düşük Oda Kodu Entropisi ve Kimlik Doğrulamasız Genel Röleler:** 5 karakterli oda kodunun ($31^5$) düz metin MQTT konu yolunda yer alması.
+4. **Kırık WebSocket Yedek Bağlantısı ve Eksik `None` Kontrolleri:** `WS_BROKER:8084` için `transport="websockets"` tanımlanmamış olması ve `self.channel.publish` çağrılarında `None` koruması eksiklikleri.
+
+---
+
+## 2. Bulgu Envanteri
+
+| ID | Öncelik | Kategori | Konum (dosya:satır) | Durum | Özet |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| SEC-001 | Yüksek | El Sıkışma / Replay | `secretchat/room.py:544-575` | Açık | `Host._on_hello` içinde `ts` alanı imzalanmıyor ve `_ts_fresh` kontrolü yapılmıyor |
+| SEC-002 | Yüksek | Durum Bütünlüğü / DoS | `secretchat/room.py:660-662` | Açık | Bekleyen el sıkışma kontrol edilmeden `nick` anahtarıyla anahtar/transcript üzerine yazılıyor |
+| SEC-003 | Yüksek | Replay / Bütünlük | `secretchat/room.py:1151-1180` | Açık | `Client._on_members` zaman damgası (`ts`) tazelik veya epoch monotonluk kontrolü yapmıyor |
+| SEC-004 | Yüksek | DoS / Hız Sınırlama | `secretchat/security.py:69-76` | Açık | `KeyedRateLimiter.allow` kapasite dolunca tüm kovaları `clear()` ile sıfırlıyor |
+| SEC-005 | Orta | Hız Sınırlama / Yetki | `secretchat/room.py:1191`, `1213-1216` | Açık | İstemci tarafında hız sınırı kimlik doğrulamadan önce doğrulanmamış `payload.sender` ile anahtarlanıyor |
+| SEC-006 | Orta | Kriptografi / Entropi | `secretchat/config.py:27-28`, `secretchat/signaling.py:34-40` | Açık | 5 karakterli oda kodu ($31^5$) ve kimlik doğrulamasız genel MQTT röleleri |
+| SEC-007 | Orta | Kullanımdan Kalkmış Kripto | `secretchat/crypto.py:72-83` | Açık | `derive_room_key` deterministik fonksiyonu hâlâ dışa açık (DEPRECATED) |
+| SEC-008 | Orta | Kriptografi / Girdi Doğrulama | `secretchat/crypto.py:134-141` | Açık | `ecies_decrypt` dilimleme öncesi minimum uzunluk kontrolü yapmıyor |
+| SEC-009 | Orta | Gizlilik / Metadata Sızıntısı | `secretchat/room.py:487-495`, `1007-1008` | Açık | `ANNOUNCE` ve `KEEPALIVE` mesajları düz metin `nick` ve `room_code` yayınlıyor |
+| SEC-010 | Orta | MitM / UX Güvenliği | `secretchat/room.py:1055-1109` | Açık | `Client._on_hello_back` kendi içinde gelen anahtarı doğruluyor; aktif MitM tamamen manuel SAS'a bağlı |
+| SEC-011 | Orta | Ağ / Erişilebilirlik | `secretchat/signaling.py:34-37`, `85-95` | Açık | `WS_BROKER:8084` yedek bağlantısında `transport="websockets"` eksik |
+| SEC-012 | Orta | Çalışma Zamanı Hatası / Yarış | `secretchat/room.py:663`, `705`, `1112-1120` | Açık | `self.channel is None` kontrolleri eksik ve `member_pubs.get(nick)` kilit dışında okunuyor |
+| SEC-013 | Orta | Medya Doğrulama | `secretchat/media.py:133-135` | Açık | `decode_image_bytes` magic byte kontrolünden sonra `pass` çalıştırıp geçersiz veriyi reddetmiyor |
+| SEC-014 | Düşük | Gizlilik / Kalıcı Veri | `desktop/services/chat_export.py:71-94`, `secretchat/storage.py:35-66` | Açık | Düz metin sohbet dışa aktarma ve `ChatStore.append` içinde TOCTOU yarış durumu |
+| SEC-015 | Düşük | Gizlilik / Loglama / Yarış | `secretchat/honeypot.py:133`, `144-156`, `195-202` | Açık | Diskte kalıcı log dosyası, kilitsiz `reset()` ve tekil `_last_alert_key` |
+| SEC-016 | Düşük | Gizlilik / Harici İstek | `desktop/windows/main_window.py`, `desktop/services/font_service.py` | Açık | Google Fonts istekleri kullanıcı IP ve metadata bilgisini üçüncü tarafa sızdırabilir |
+| SEC-017 | Düşük | Hata Yönetimi / Gözlemlenebilirlik | `secretchat/signaling.py`, `secretchat/room.py` | Açık | Geniş `except Exception: pass` blokları teşhis hatalarını gizliyor |
+| SEC-018 | Düşük | Kriptografi / Bellek | `secretchat/room.py:187-189`, `861-863`, `1266-1273` | Açık | Değişmez Python `bytes` nesneleri bellekten sıfırlanmıyor (yalnızca referans koparılıyor) |
+| SEC-019 | Düşük | Kriptografi / HKDF | `secretchat/crypto.py:51-54` | Açık | `_hkdf` fonksiyonu boş salt (`b""`) kullanıyor |
+| SEC-020 | Düşük | Tedarik Zinciri | `requirements-lock.txt` | Açık | Sabitlenmiş paket sürümleri var ancak `--require-hashes` hash doğrulaması yok |
+| SEC-021 | Düşük | Mantık / Ölü Kod | `secretchat/p2p.py`, `secretchat/stun.py`, `secretchat/room.py` | Açık | Kullanılmayan P2P/STUN modülleri, çift `sig` hesaplama ve uyumsuz callback aritesi |
+| SEC-022 | Düşük | Dağıtım Güncelliği | `dist/Schat.exe` | Açık | `dist/Schat.exe` önceki UI ve güvenlik yamalarından sonra yeniden derlenmemiş (`Doğrulanamadı` — `build_exe.*` incelenmedi) |
+
+---
+
+## 3. Detaylı Bulgular ve Kök Neden Analizi
+
+### [SEC-001] `Host._on_hello` İçinde İmzasız ve Tazelik Kontrolsüz Zaman Damgası
+- **Seviye:** Yüksek
+- **Konum:** `secretchat/room.py:544-575`
+- **Sorun / Kök Neden:** `Host._on_hello`, imzayı `("t", "nick", "eph_pub", "id_pub", "nonce", "mid")` alanları üzerinde doğruluyor ancak `ts` alanını imzaya dahil etmiyor ve `_ts_fresh` kontrolü çağırmıyor.
+- **İstismar veya Kırılma Senaryosu:** `_seen_tokens` önbelleği (`MAX_SEEN_TOKENS = 4096`) dolup döndüğünde, daha önce yakalanmış eski bir `HELLO` zarfı tekrar oynatılarak host tarafında yinelenen el sıkışma ve SAS onay bildirimleri tetiklenebilir.
+- **Çözüm Talimatı:** `ts` alanını hem istemcinin `HELLO` imza payload'ına hem de host'un imza doğrulama alan listesine ekleyin. İmza doğrulamasından hemen önce/sonra `_ts_fresh(msg.get("ts"))` denetimini zorunlu kılın ve geçersiz/eski mesajları sessizce reddedin.
+
+### [SEC-002] Bekleyen El Sıkışma Durumunun Aynı `nick` ile Üzerine Yazılması
+- **Seviye:** Yüksek
+- **Konum:** `secretchat/room.py:660-662`
+- **Sorun / Kök Neden:** `Host._on_hello` içinde `self.member_pubs[nick]`, `self.session_keys[nick]` ve `self.pending_transcripts[nick]` değerleri, ilgili `nick` için hâlihazırda aktif veya bekleyen bir el sıkışma olup olmadığı kontrol edilmeden doğrudan yazılıyor.
+- **İstismar veya Kırılma Senaryosu:** İlk meşru kullanıcı SAS onayını beklerken aynı `nick` ile `HELLO` gönderen başka bir taraf, ilk kullanıcının bekleyen oturum anahtarını ve transcript durumunu ezerek el sıkışmayı bozabilir (hizmet aksatma / durum karışıklığı).
+- **Çözüm Talimatı:** El sıkışma durumlarını `nick` yerine benzersiz bir `handshake_id` veya `client_id_pub` parmak iziyle indeksleyin; aynı `nick` için zaten onaylanmış veya bekleyen aktif bir kayıt varsa ikinci talebi mevcut kaydı ezmeden reddedin.
+
+### [SEC-003] `Client._on_members` Mesajlarında Tazelik ve Epoch Monotonluk Eksikliği
+- **Seviye:** Yüksek
+- **Konum:** `secretchat/room.py:1151-1180` (kaynak: `Host._broadcast_members` satır `803`)
+- **Sorun / Kök Neden:** Host `MEMBERS` mesajına `"ts": time.time()` ekliyor ve istemci imzayı ve `room_key` şifre çözmesini doğruluyor; ancak `_ts_fresh(inner.get("ts"))` kontrolü ve artan bir sıra/epoch numarası denetimi yapılmıyor.
+- **İstismar veya Kırılma Senaryosu:** Aynı `room_key` epoch'u altında yakalanmış eski bir `MEMBERS` mesajı tekrar oynatılarak istemcinin `self.members` ve `self._member_pubs` listeleri eski hâline geri döndürülebilir (rollback).
+- **Çözüm Talimatı:** `MEMBERS` içine kesin artan bir `seq` / `version` sayacı ve zaman damgası ekleyin. İstemci tarafında `_ts_fresh(inner.get("ts"))` ve `seq > self._last_members_seq` şartlarını sağlamayan paketleri reddedin.
+
+### [SEC-004] `KeyedRateLimiter.allow()` Kapasite Dolunca Tüm Kovaları Sıfırlıyor
+- **Seviye:** Yüksek
+- **Konum:** `secretchat/security.py:69-76` (kullanım: `secretchat/room.py:70`)
+- **Sorun / Kök Neden:** `len(self._limiters) >= self.max_keys` (varsayılan 500, `room.py:70`'te 200) olduğunda `self._limiters.clear()` çağrılıyor.
+- **İstismar veya Kırılma Senaryosu:** Farklı/sahte anahtarlar veya kimlikler üreterek tabloyu dolduran bir saldırgan, tüm meşru ve kötü niyetli eşlerin hız limit kovalarını aynı anda sıfırlayıp hız sınırlamasını tamamen etkisiz hâle getirebilir.
+- **Çözüm Talimatı:** `clear()` yerine `collections.OrderedDict` tabanlı LRU (en az yakın zamanda kullanılan) tahliye veya yalnızca süresi dolmuş kovaları temizleyen bir yöntem uygulayın; aktif hız sınırları hiçbir koşulda topluca silinmemelidir.
+
+### [SEC-005] İstemcide Doğrulanmamış `payload.sender` ile Hız Sınırlama
+- **Seviye:** Orta
+- **Konum:** `secretchat/room.py:1191`, `1213-1216` (karşılaştırma: Host `secretchat/room.py:876`)
+- **Sorun / Kök Neden:** Host `_peer_limiter`'ı `"d:" + crypto.b64e(sid)` ile anahtarlarken, istemci kimlik bağlaması denetiminden (`1213-1216`) önce `"d:" + payload.sender` ile sınırlama yapıyor.
+- **İstismar veya Kırılma Senaryosu:** Anahtar rotasyonundan önce oda anahtarına erişimi olan bir eş, başka bir üyenin takma adını `payload.sender` alanında kullanarak o üyenin hız limit kovasını tüketebilir ve meşru mesajlarının düşürülmesine yol açabilir.
+- **Çözüm Talimatı:** İstemci tarafında hız sınırlama anahtarını kimlik bağlaması doğrulandıktan sonra doğrulanmış gönderici kimliğine (`sid` veya üye açık anahtar parmak izi) göre oluşturun.
+
+### [SEC-006] Düşük Oda Kodu Entropisi ve Kimlik Doğrulamasız Genel MQTT Röleleri
+- **Seviye:** Orta
+- **Konum:** `secretchat/config.py:27-28`, `secretchat/signaling.py:34-40`, `386`
+- **Sorun / Kök Neden:** `ROOM_CODE_LENGTH = 5` ve 31 karakterli alfabe yalnızca $31^5 = 28.629.151$ olasılık üretiyor. Varsayılan röleler kimlik doğrulaması ve sunucu taraflı sıkı hız sınırı olmayan genel MQTT sunucuları (`broker.emqx.io:8883`, `test.mosquitto.org:8883`, `broker.emqx.io:8084`).
+- **İstismar veya Kırılma Senaryosu:** Herhangi bir gözlemci oda kodunu tahmin etmeye çalışabilir veya kodu bildiği anda `sc/v4/{code}/ctrl` ve `sc/v4/{code}/data` konularına abone olarak trafik metadatasını izleyebilir ya da gürültü enjekte edebilir.
+- **Çözüm Talimatı:** Oda kodu uzunluğunu en az 8–10 karaktere çıkarın veya konu yolunda oda kodunun kendisi yerine tuzlanmış/türetilmiş bir konu özeti (HMAC/HKDF) kullanın. Kullanıcıları genel röle sınırları konusunda bilgilendirin ve özel/kimlik doğrulamalı broker desteğini öne çıkarın.
+
+### [SEC-007] Kullanımdan Kalkmış `derive_room_key` Fonksiyonunun Hâlâ Dışa Açık Olması
+- **Seviye:** Orta
+- **Konum:** `secretchat/crypto.py:72-83`
+- **Sorun / Kök Neden:** Belge dizgisinde `DEPRECATED` olarak işaretlenmiş olmasına rağmen, yalnızca oda kodundan deterministik SHA-256 anahtarı türeten `derive_room_key` hâlâ modülde erişilebilir durumda.
+- **İstismar veya Kırılma Senaryosu:** Gelecekteki bir geliştirme veya yanlış kullanım durumunda oda kodu sızdığında tüm oturum trafiğinin çözülebilmesine zemin hazırlar.
+- **Çözüm Talimatı:** Kod tabanında aktif bir çağrısı yoksa fonksiyonu kaldırın; geriye dönük uyumluluk testleri için gerekiyorsa modül dışına taşıyıp açıkça `DeprecationWarning` veya hata fırlatacak şekilde koruyun.
+
+### [SEC-008] `ecies_decrypt` Girdi Uzunluğu Kontrolü Eksikliği
+- **Seviye:** Orta
+- **Konum:** `secretchat/crypto.py:134-141`
+- **Sorun / Kök Neden:** `ecies_decrypt` fonksiyonu gelen veriyi dilimlemeden önce minimum uzunluk (`32 + ECIES_NONCE_LEN + 16`) kontrolü yapmıyor.
+- **İstismar veya Kırılma Senaryosu:** Bozuk veya kısa bayt dizileri beklendiği gibi açık bir doğrulama hatası yerine beklenmeyen dilimleme veya alt seviye kriptografi istisnaları üretebilir.
+- **Çözüm Talimatı:** Dilimleme öncesinde `if len(blob) < 32 + ECIES_NONCE_LEN + 16: raise ValueError(...)` kontrolü ekleyin.
+
+### [SEC-009] `ANNOUNCE` ve `KEEPALIVE` Düz Metin Metadata Sızıntısı
+- **Seviye:** Orta
+- **Konum:** `secretchat/room.py:487-495`, `1007-1008`
+- **Sorun / Kök Neden:** `_announce_loop` her `ANNOUNCE_POLL = 1.0` saniyede bir host takma adını, `room_code`, `eph_pub` ve `id_pub` alanlarını açık `data_topic` kanalına yayınlıyor (ayrıca istemci `announce=True` mesajlarını satır `1022`'de yok sayıyor). `Client._keepalive_loop` ise her 10 saniyede bir düz metin `nick` yayınlıyor.
+- **İstismar veya Kırılma Senaryosu:** Genel MQTT broker'ı veya konuya abone olan üçüncü taraflar, aktif odadaki kullanıcı takma adlarını, varlık zamanlamalarını ve açık anahtarlarını doğrudan gözlemleyebilir.
+- **Çözüm Talimatı:** Kullanılmayan `announce=True` yayınını kaldırın. `KEEPALIVE` mesajlarını oda anahtarıyla şifreleyin veya takma ad yerine opak/dönüşümlü oturum belirteci kullanın.
+
+### [SEC-010] `Client._on_hello_back` Anahtar Doğrulama ve Manuel SAS Bağımlılığı
+- **Seviye:** Orta
+- **Konum:** `secretchat/room.py:1055-1109`
+- **Sorun / Kök Neden:** `host_id_pub`, `HELLO_BACK` mesajının kendi içinde gelen anahtarla doğrulanıyor. Aktif bir ortadaki adam (MitM) saldırısı her iki tarafın `eph_pub` ve `id_pub` anahtarlarını değiştirdiğinde güvenlik tamamen kullanıcının 6 haneli SAS kodunu doğru karşılaştırmasına bağlı kalıyor.
+- **İstismar veya Kırılma Senaryosu:** Kullanıcıların onay yorgunluğu (SAS fatigue) nedeniyle kodu doğrulamadan onaylaması hâlinde aktif MitM tespit edilemeyebilir.
+- **Çözüm Talimatı:** Güvenlik arayüzünde SAS doğrulamasının neden zorunlu olduğunu ve onaylanmadan devam etmenin riskini daha belirgin gösterin; isteğe bağlı olarak önceki güvenilir host anahtar parmak izleri için sabitlenmiş güven (TOFU/pinning) uyarısı ekleyin.
+
+### [SEC-011] `WS_BROKER:8084` İçin Eksik WebSocket Taşıma Ayarı
+- **Seviye:** Orta
+- **Konum:** `secretchat/signaling.py:34-37`, `85-95`
+- **Sorun / Kök Neden:** `BROKERS` listesinde `(config.WS_BROKER, config.WS_PORT, True)` (8084 portu, TLS WebSocket) tanımlı olmasına rağmen `_make_client()` istemciyi `transport="websockets"` olmadan varsayılan TCP modunda oluşturuyor.
+- **İstismar veya Kırılma Senaryosu:** Birincil TCP MQTT röleleri (8883) ağ tarafından engellendiğinde WebSocket yedeğine geçiş başarısız olur ve bağlantı kurulamaz.
+- **Çözüm Talimatı:** Broker tanımına `transport` alanı ekleyin (`"tcp"` / `"websockets"`) ve `_make_client()` içinde WebSocket broker'ları için `transport="websockets"` parametresini geçirin.
+
+### [SEC-012] Eksik `self.channel is None` Kontrolleri ve Kilit Dışı Okuma
+- **Seviye:** Orta
+- **Konum:** `secretchat/room.py:663`, `705`, `1112-1120`
+- **Sorun / Kök Neden:** `Host._on_hello` (`663`) ve `Client.approve_sas()` (`1112-1120`), `_reject_hello` (`535`) fonksiyonunun aksine `self.channel is None` kontrolü yapmadan `publish` çağırıyor. Ayrıca `Host._on_bye` (`705`) içinde `self.member_pubs.get(nick)` kilit (`self.lock`) dışında okunuyor.
+- **İstismar veya Kırılma Senaryosu:** Bağlantı kesilmesi veya kapanış sırasında gelen olaylarda `AttributeError` oluşabilir; eşzamanlı `BYE` ve üye değişikliklerinde tutarsız durum okunabilir.
+- **Çözüm Talimatı:** Tüm `self.channel.publish(...)` çağrılarını yerel bir referans ve `is not None` denetimiyle koruyun. `member_pubs.get(nick)` erişimini `with self.lock:` bloğu içine alın.
+
+### [SEC-013] `decode_image_bytes` Magic Byte Kontrolünün İşlevsiz Olması
+- **Seviye:** Orta
+- **Konum:** `secretchat/media.py:133-135`
+- **Sorun / Kök Neden:** İzin verilen görsel imzaları `(b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"RIFF", b"BM")` kontrol edildikten sonra `pass` çalıştırılıyor; geçersiz imzalar reddedilmiyor ve tüm güvenlik yalnızca `Image.open()` ayrıştırıcısına bırakılıyor.
+- **İstismar veya Kırılma Senaryosu:** Beklenmeyen/zararlı dosya formatlarının doğrudan görüntü ayrıştırıcısına ulaşma yüzeyi genişler.
+- **Çözüm Talimatı:** İzin verilen magic byte ön ekleriyle eşleşmeyen verileri `ValueError` ile hemen reddedin. Ayrıca Pillow için maksimum piksel (`Image.MAX_IMAGE_PIXELS`) ve boyut sınırlarını açıkça doğrulayın.
+
+### [SEC-014] Düz Metin Sohbet Dışa Aktarma ve `ChatStore.append` TOCTOU Yarışı
+- **Seviye:** Düşük
+- **Konum:** `desktop/services/chat_export.py:71-94`, `secretchat/storage.py:35-66`
+- **Sorun / Kök Neden:** `chat_export.export_messages()` sohbet geçmişini şifresiz `.txt`/`.json` olarak diske yazıyor (arayüzde uyarı mevcut). Kullanılmayan `secretchat/storage.py` içindeki `ChatStore.append()` (`66`) ise `self.file_path` kontrolünü `self._lock` dışında yapıyor.
+- **İstismar veya Kırılma Senaryosu:** Kullanıcı dışa aktardığı dosyayı şifresiz sakladığında yerel cihaz erişimiyle tüm geçmiş okunabilir. `ChatStore` kullanılırsa `set_recording(None)` ile yarış durumunda hata oluşabilir.
+- **Çözüm Talimatı:** Dışa aktarma için isteğe bağlı parola korumalı şifreli arşiv seçeneği ekleyin. `ChatStore` tutulacaksa `self.file_path` kontrolünü ve yazma işlemini aynı `self._lock` bloğuna alın.
+
+### [SEC-015] `honeypot.py` Disk Loglama ve Eşzamanlılık Kusurları
+- **Seviye:** Düşük
+- **Konum:** `secretchat/honeypot.py:69-73`, `133`, `144-156`, `195-202`
+- **Sorun / Kök Neden:** Uygulama kalıcı kayıt tutmadığını belirtmesine rağmen `~/Documents/SecretChat/admin-security.log` dosyasına log yazıyor. `reset()` (`198`) fonksiyonu `_blacklist._entries` sözlüğünü `_blacklist._lock` olmadan temizliyor ve `alert(dedupe=True)` yalnızca tekil `_last_alert_key` (`133`) tutuyor.
+- **İstismar veya Kırılma Senaryosu:** Beklenmedik disk izi oluşabilir, çok iş parçacıklı kullanımda `RuntimeError`/yarış durumu yaşanabilir ve ardışık iki farklı olayın tekilleştirmesi etkisiz kalabilir.
+- **Çözüm Talimatı:** Disk loglamasını varsayılan olarak kapalı/opt-in hâle getirin ve UI'da şeffaf biçimde belirtin. `reset()` içinde kilit kullanın ve `_last_alert_key` yerine zaman pencereli küçük bir `dict`/`OrderedDict` kullanın.
+
+### [SEC-016] Google Fonts Harici İstekleri (Gizlilik / IP Sızıntısı)
+- **Seviye:** Düşük
+- **Konum:** `desktop/windows/main_window.py`, `desktop/services/font_service.py`
+- **Sorun / Kök Neden:** Kullanıcı bir Google Font seçtiğinde veya "Listeyi getir" dediğinde `fonts.google.com`, `fonts.googleapis.com` ve `fonts.gstatic.com` adreslerine doğrudan HTTPS istekleri yapılıyor.
+- **İstismar veya Kırılma Senaryosu:** Gizlilik odaklı bir uygulamada üçüncü taraf sunuculara kullanıcının IP adresi ve kullanım zamanlaması iletilmiş olur.
+- **Çözüm Talimatı:** Harici font yükleme özelliğini varsayılan olarak devre dışı bırakıp kullanıcı açıkça etkinleştirdiğinde veya onay kutucuğuyla bildirim göstererek çalıştırın.
+
+### [SEC-017] Geniş `except Exception: pass` Blokları
+- **Seviye:** Düşük
+- **Konum:** `secretchat/signaling.py:134, 182, 196, 218, 240, 291, 360`; `secretchat/room.py:103, 112, 119, 127, 134, 184, 374, 574, 683, 712, 911`
+- **Sorun / Kök Neden:** Kritik ağ ve oturum akışlarındaki istisnalar kaydedilmeden yutuluyor.
+- **İstismar veya Kırılma Senaryosu:** Beklenmeyen güvenlik veya protokol hatalarının teşhis edilmesi ve izlenmesi zorlaşır.
+- **Çözüm Talimatı:** Hassas anahtar/mesaj içeriği yazmadan yalnızca istisna türü ve kısa hata kodunu kaydeden sınırlı bir hata günlüğü (veya en azından spesifik istisna türlerini yakalayan bloklar) kullanın.
+
+### [SEC-018] Python `bytes` Nesnelerinin Bellekten Sıfırlanamaması
+- **Seviye:** Düşük
+- **Konum:** `secretchat/room.py:187-189`, `861-863`, `1266-1273`
+- **Sorun / Kök Neden:** `room_key`, `id_priv`, `eph_priv` ve `session_key` değişmez `bytes` nesneleri olarak tutulduğu için yalnızca `= None` ataması yapılıyor (arayüzde dürüstçe açıklanmış durumda).
+- **İstismar veya Kırılma Senaryosu:** İşletim sistemi takas dosyası (swap) veya bellek dökümü (crash dump) durumunda anahtar parçaları bir süre bellekte kalabilir.
+- **Çözüm Talimatı:** Mümkün olan oturum anahtarları için `bytearray` ve kapatma sırasında `memset`/sıfırlama yardımcıları değerlendirin; Python sınırlamalarını dokümante etmeye devam edin.
+
+### [SEC-019] `_hkdf` İçinde Boş Salt Kullanımı
+- **Seviye:** Düşük
+- **Konum:** `secretchat/crypto.py:51-54`
+- **Sorun / Kök Neden:** `derive_session_key`, `derive_broadcast_key` ve `derive_nonce_salt` çağrılarında `_hkdf` fonksiyonuna `b""` (boş salt) geçiriliyor.
+- **İstismar veya Kırılma Senaryosu:** RFC 5869 uyarınca geçici X25519 ECDH çıktılarıyla kabul edilebilir olsa da, protokole özgü sabit veya oturum bağlamlı salt kullanmak alan ayrımını (domain separation) güçlendirir.
+- **Çözüm Talimatı:** Her amaç için sabit veya oturum transcript özetinden türetilmiş açık bir `salt` değeri kullanın.
+
+### [SEC-020] `requirements-lock.txt` Hash Doğrulaması Eksikliği
+- **Seviye:** Düşük
+- **Konum:** `requirements-lock.txt`
+- **Sorun / Kök Neden:** Bağımlılıklar (`cryptography==50.0.2`, `PyNaCl==1.6.2`, `paho-mqtt==2.1.0`, `Pillow==12.3.0`, `PySide6_Essentials==6.12.1`) sürüme sabitlenmiş ancak `--require-hashes` bütünlük doğrulaması içermiyor.
+- **İstismar veya Kırılma Senaryosu:** Paket deposu veya önbellek bütünlüğünün bozulması durumunda değiştirilmiş paketlerin yüklenmesi riski doğar.
+- **Çözüm Talimatı:** Kilit dosyasını `pip-compile --generate-hashes` (veya eşdeğeri) ile SHA-256 özetlerini içerecek şekilde güncelleyin.
+
+### [SEC-021] Kullanılmayan Modüller, Çift İmzalama ve Callback Tutarsızlığı
+- **Seviye:** Düşük
+- **Konum:** `secretchat/p2p.py:106-116`, `142-161`; `secretchat/stun.py:65-75`; `secretchat/room.py:838-841`, `904-912`, `977-982`
+- **Sorun / Kök Neden:**
+  - `secretchat/p2p.py` ve `secretchat/stun.py` masaüstü uygulaması tarafından kullanılmıyor (`transport` `"relay"` olarak sabit). Ayrıca `p2p.py` düz metin UDP yayını yapıp `from_addr` doğrulamadan paket kabul ediyor; `stun.py:_parse_xor_address` dilimleme öncesi uzunluk kontrolü yapmıyor.
+  - `Client._handshake_loop` (`room.py:977-982`) `hello["sig"]` alanını art arda iki kez hesaplıyor.
+  - `Host._system` (`room.py:904-912`), 4 argümanlı `_call_message` yerine 3 argümanlı `on_message("sistem", text, True)` çağırıyor.
+  - `Host.send_typing` (`room.py:838-841`) istemci ve UI karşılığı olmadan bekliyor.
+- **İstismar veya Kırılma Senaryosu:** Ölü/yarım kod ileride etkinleştirildiğinde kimlik doğrulamasız UDP kabulü veya `IndexError`/callback uyumsuzluğu hatalarına yol açabilir.
+- **Çözüm Talimatı:** Kullanılmayan P2P/STUN/storage modüllerini temizleyin veya ayrı/güvenlik denetimli bir deneysel alana taşıyın. `room.py:977-982` arasındaki çift imzalama satırlarını teke indirin ve `Host._system` çağrısını `_call_message` ile uyumlu hâle getirin.
+
+### [SEC-022] `dist/Schat.exe` Yeniden Derlenmemiş
+- **Seviye:** Düşük
+- **Konum:** `dist/Schat.exe` (derleme betikleri: `Doğrulanamadı`)
+- **Sorun / Kök Neden:** Son yapılan UI ve güvenlik iyileştirmelerinden (`Qt.TextFormat.PlainText` zorlaması, oda kodu maskeleme, etkileşim düzeltmeleri) sonra çalıştırılabilir paket güncellenmemiş.
+- **İstismar veya Kırılma Senaryosu:** Son kullanıcılar eski yürütülebilir dosyayı çalıştırmaya devam ederek giderilen sorunlara açık kalabilir.
+- **Çözüm Talimatı:** Faz 1–2 güvenlik düzeltmeleri tamamlanıp testler geçtikten sonra `dist/Schat.exe` dosyasını temiz ortamda yeniden derleyin.
+
+---
+
+## 4. Aşamalı Düzeltme ve Doğrulama Listesi (Checklist)
+
+### Faz 1 — Kritik Protokol, DoS ve Çalışma Zamanı Güvenliği
+- [ ] `SEC-001`: `HELLO` imzasına `ts` alanını ekleyin ve `Host._on_hello` içinde `_ts_fresh` kontrolü yapın.
+- [ ] `SEC-002`: Bekleyen el sıkışmaları `handshake_id`/parmak iziyle ayırın; aynı `nick` için mevcut kaydın üzerine yazılmasını engelleyin.
+- [ ] `SEC-003`: `MEMBERS` mesajlarına artan `seq` sayacı ekleyin; `Client._on_members` içinde `_ts_fresh` ve monotonluk doğrulayın.
+- [ ] `SEC-004`: `KeyedRateLimiter` içinde `clear()` yerine `OrderedDict` LRU tahliyesi uygulayın.
+- [ ] `SEC-005`: İstemci `_peer_limiter` anahtarlamasını kimlik bağlaması doğrulamasından sonraya taşıyın.
+- [ ] `SEC-012`: `room.py` içindeki tüm `self.channel.publish` çağrılarına `None` koruması ekleyin ve `member_pubs.get(nick)` okumasını `self.lock` içine alın.
+- [ ] Doğrulama: Birim testleri (`pytest --ignore=tests/test_integration.py`) ile replay, aynı nick çakışması ve rate-limiter taşma senaryolarını test edin.
+
+### Faz 2 — Kriptografi, Ağ ve Girdi Sertleştirme
+- [ ] `SEC-006`: Oda kodu entropisini artırın (veya konu yolunda türetilmiş topic özeti kullanın).
+- [ ] `SEC-007`: Kullanımdan kalkmış `derive_room_key` fonksiyonunu kaldırın veya açıkça kullanımdan düşürün.
+- [ ] `SEC-008`: `ecies_decrypt` içine minimum uzunluk kontrolü ekleyin.
+- [ ] `SEC-009`: Kullanılmayan `announce=True` yayınını kaldırın ve `KEEPALIVE` mesajlarından düz metin `nick` bilgisini çıkarın.
+- [ ] `SEC-011`: `signaling.py` içinde `WS_BROKER:8084` için `transport="websockets"` ayarını ekleyin.
+- [ ] `SEC-013`: `decode_image_bytes` içinde geçersiz magic byte verilerini `ValueError` ile reddedin ve `MAX_IMAGE_PIXELS` sınırı doğrulayın.
+- [ ] `SEC-019`: `_hkdf` çağrılarında alan ayrımlı açık `salt` kullanın.
+- [ ] Doğrulama: Kısa/bozuk `ecies_decrypt`, geçersiz görsel bayt dizisi ve WebSocket yapılandırma birim testlerini ekleyin.
+
+### Faz 3 — Gizlilik, Kod Hijyeni, Tedarik Zinciri ve Dağıtım
+- [ ] `SEC-010`: Arayüzde SAS doğrulama vurgusunu ve isteğe bağlı host anahtar sabitleme (TOFU) uyarısını değerlendirin.
+- [ ] `SEC-014`: İsteğe bağlı şifreli sohbet dışa aktarma ekleyin; `ChatStore.append` içinde kilit kapsamını düzeltin.
+- [ ] `SEC-015`: `honeypot.py` disk loglamasını varsayılan olarak kapalı yapın; `reset()` kilidi ve `dedupe` penceresini düzeltin.
+- [ ] `SEC-016`: Google Fonts harici isteklerini açık kullanıcı onayına bağlayın.
+- [ ] `SEC-017`: Geniş `except Exception: pass` bloklarını sınırlı hata teşhis kayıtlarıyla değiştirin.
+- [ ] `SEC-018`: Anahtar sıfırlama için `bytearray` kullanım imkanını değerlendirin ve mevcut Python sınırlama notunu koruyun.
+- [ ] `SEC-020`: `requirements-lock.txt` dosyasını SHA-256 hash doğrulamalı biçimde yeniden üretin.
+- [ ] `SEC-021`: `p2p.py`, `stun.py` ve `storage.py` kullanım kararını netleştirin; `room.py:977-982` çift imzalamayı kaldırın; `Host._system` aritesini düzeltin.
+- [ ] `SEC-022`: Tüm değişiklikler ve testler doğrulandıktan sonra `dist/Schat.exe` paketini yeniden derleyin.
+- [ ] İncelenemeyen `main.py`, `build_exe.bat`, `build_exe.sh`, `Schat.spec`, `desktop/widgets/emoji_picker.py`, `desktop/services/session_controller.py:1-139`, `tools/`, `.github/` ve `requirements-dev.txt` dosyaları için ek salt-okunur tur planlayın.
