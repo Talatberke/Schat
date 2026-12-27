@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from datetime import datetime
 from typing import Callable
 
 from PySide6.QtCore import QObject, Signal
@@ -25,11 +26,19 @@ class SessionController(QObject):
     message_deleted = Signal(str, str)
     message_send_finished = Signal(str, bool, str, str)  # text, success, id, sender
     image_sent = Signal(str, str, str, str, str)  # id, sender, data, caption, format
+    security_event = Signal(str, str, str)  # olay kodu, kısa açıklama, önem (info/warning/security)
+    security_log_cleared = Signal()
 
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._room: Host | Client | None = None
         self._lock = threading.RLock()
+        self._last_connection_state: tuple[str, str] | None = None
+        self._security_log: list[dict[str, str]] = []
+        self._key_rotations = 0
+        self._sas_verified_count = 0
+        self._sas_status = "none"  # none / pending / verified / rejected
+        self._pending_sas_nick = ""
 
     @property
     def room(self) -> Host | Client | None:
@@ -47,6 +56,57 @@ class SessionController(QObject):
             "is_host": isinstance(room, Host),
         }
 
+    def get_security_summary(self) -> dict[str, str | int | bool]:
+        """Canlı oturum güvenlik özeti (yalnızca RAM'deki gerçek durumdan)."""
+        with self._lock:
+            room = self._room
+            return {
+                "active": room is not None,
+                "is_host": isinstance(room, Host),
+                "transport": room.transport if room is not None else "relay",
+                "sas_status": self._sas_status,
+                "sas_verified_count": self._sas_verified_count,
+                "pending_sas_nick": self._pending_sas_nick,
+                "key_rotations": self._key_rotations,
+            }
+
+    @property
+    def security_log(self) -> list[dict[str, str]]:
+        with self._lock:
+            return list(self._security_log)
+
+    def log_security_event(self, code: str, text: str, level: str = "info") -> None:
+        """RAM güvenlik günlüğüne tek satırlık içeriksiz/yolsuz olay ekler."""
+        safe_level = level if level in {"info", "warning", "security"} else "info"
+        entry = {
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "code": str(code),
+            "text": str(text),
+            "level": safe_level,
+        }
+        with self._lock:
+            self._security_log.append(entry)
+        self.security_event.emit(entry["code"], entry["text"], entry["level"])
+
+    def clear_security_log(self) -> None:
+        """Yalnızca bellekteki günlük listesini temizler."""
+        with self._lock:
+            self._security_log.clear()
+        self.security_log_cleared.emit()
+
+    def record_chat_exported(self) -> None:
+        """Dosya yolu veya içerik yazmadan dışa aktarma olayını kaydeder."""
+        self.log_security_event("chat_exported", "Sohbet dışa aktarıldı", "info")
+
+    def _reset_security_state(self) -> None:
+        with self._lock:
+            self._security_log.clear()
+            self._key_rotations = 0
+            self._sas_verified_count = 0
+            self._sas_status = "none"
+            self._pending_sas_nick = ""
+        self.security_log_cleared.emit()
+
     def create_room(self, nickname: str) -> None:
         valid, resolved_nickname = nicknames.resolve_nickname(nickname)
         if not valid:
@@ -58,6 +118,8 @@ class SessionController(QObject):
                 return
             room = Host(resolved_nickname)
             self._room = room
+        self._reset_security_state()
+        self.log_security_event("room_created", "Oda oluşturuldu", "security")
         self._wire_callbacks(room)
         self._run("schat-room-start", lambda: self._start_host(room))
 
@@ -83,6 +145,8 @@ class SessionController(QObject):
                 self.status_changed.emit(str(exc))
                 return
             self._room = room
+        self._reset_security_state()
+        self.log_security_event("join_requested", "Odaya katılma istendi", "info")
         self._wire_callbacks(room)
         self._run("schat-room-join", lambda: self._start_client(room))
 
@@ -102,13 +166,43 @@ class SessionController(QObject):
         )
         room.on_delete = lambda sender, msg_id: self.message_deleted.emit(sender, msg_id)
         room.on_members = lambda names: self.members_changed.emit(list(names))
-        room.on_sas = lambda value: self.sas_requested.emit(
-            "host" if isinstance(room, Host) else "client", value
-        )
+        room.on_sas = lambda value: self._on_sas_event(room, value)
+        room.on_security_event = lambda code, text: self._on_room_security_event(code, text)
         if isinstance(room, Client):
             room.on_rejected = lambda reason: self._client_rejected(room, reason)
 
+    def _on_room_security_event(self, code: str, text: str) -> None:
+        if code == "key_rotated":
+            with self._lock:
+                self._key_rotations += 1
+            self.log_security_event(code, text, "security")
+        elif code in {"member_joined", "member_left"}:
+            self.log_security_event(code, text, "info")
+        else:
+            self.log_security_event(code, text, "info")
+
+    def _on_sas_event(self, room: Host | Client, value: str) -> None:
+        role = "host" if isinstance(room, Host) else "client"
+        nickname, sep, _code = value.partition(": ")
+        with self._lock:
+            self._sas_status = "pending"
+            self._pending_sas_nick = nickname if (role == "host" and sep) else ("Oda kurucusu" if role == "client" else "")
+        who = self._pending_sas_nick or ("Katılımcı" if role == "host" else "Oda kurucusu")
+        self.log_security_event("sas_requested", f"SAS doğrulaması istendi ({who})", "security")
+        self.sas_requested.emit(role, value)
+
     def _on_connection_state(self, state: str, detail: str, room: Host | Client) -> None:
+        current = (state, detail)
+        with self._lock:
+            if self._last_connection_state == current:
+                return
+            self._last_connection_state = current
+        if state == "connected":
+            self.log_security_event("connected", "Bağlantı kuruldu", "info")
+        elif state == "reconnecting":
+            self.log_security_event("reconnecting", "Bağlantı yeniden kuruluyor", "warning")
+        elif state == "disconnected":
+            self.log_security_event("disconnected", "Bağlantı kesildi", "warning")
         self.connection_state_changed.emit(state, detail)
         self.transport_changed.emit(room.transport)
 
@@ -146,6 +240,12 @@ class SessionController(QObject):
 
     def _approve_peer(self, room: Host, nickname: str, transcript: str) -> None:
         if room.approve_peer(nickname, transcript):
+            with self._lock:
+                self._sas_status = "verified"
+                self._sas_verified_count += 1
+                if self._pending_sas_nick == nickname:
+                    self._pending_sas_nick = ""
+            self.log_security_event("sas_approved", f"SAS onaylandı ({nickname} · katılımcı)", "security")
             self.status_changed.emit(f"{nickname} için SAS doğrulandı; katılım kabul edildi.")
         else:
             self.status_changed.emit(f"{nickname} için doğrulama onayı gönderilemedi.")
@@ -154,6 +254,11 @@ class SessionController(QObject):
         if not room.approve_sas():
             self.status_changed.emit("SAS onayı gönderilemedi.")
             return
+        with self._lock:
+            self._sas_status = "verified"
+            self._sas_verified_count = 1
+            self._pending_sas_nick = ""
+        self.log_security_event("sas_approved", "SAS onaylandı (oda kurucusu)", "security")
         if room.wait_joined():
             self.session_started.emit(room.room_code, False)
         else:
@@ -167,9 +272,18 @@ class SessionController(QObject):
             nickname, separator, _code = value.partition(": ")
             transcript = room.pending_transcripts.get(nickname) if separator else None
             if transcript:
+                with self._lock:
+                    self._sas_status = "rejected"
+                    if self._pending_sas_nick == nickname:
+                        self._pending_sas_nick = ""
+                self.log_security_event("sas_rejected", f"SAS reddedildi ({nickname} · katılımcı)", "warning")
                 self._run("schat-peer-reject", lambda: room.reject_peer(nickname, transcript))
             return
         if isinstance(room, Client):
+            with self._lock:
+                self._sas_status = "rejected"
+                self._pending_sas_nick = ""
+            self.log_security_event("sas_rejected", "SAS reddedildi (oda kurucusu)", "warning")
             room.last_error = "SAS doğrulanmadı; katılım iptal edildi."
             self._run("schat-sas-reject", lambda: self._stop_room(room))
 
@@ -253,11 +367,13 @@ class SessionController(QObject):
         with self._lock:
             room = self._room
             self._room = None
+            self._last_connection_state = ("disconnected", "")
         if room is not None:
             try:
                 room.leave()
             except Exception:
                 room.stop()
+        self._reset_security_state()
         self.session_stopped.emit()
 
     def _stop_room(self, room: Host | Client) -> None:
@@ -271,10 +387,12 @@ class SessionController(QObject):
             if self._room is not room:
                 return
             self._room = None
+            self._last_connection_state = ("disconnected", "")
         try:
             room.stop()
         except Exception:
             pass
+        self._reset_security_state()
         self.connection_state_changed.emit("disconnected", "")
         self.session_stopped.emit()
 

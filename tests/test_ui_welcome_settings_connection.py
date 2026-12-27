@@ -78,12 +78,16 @@ def test_connection_detail_comes_from_core_state() -> None:
     app.processEvents()
 
 
-def test_settings_groups_notification_and_privacy_options() -> None:
+def test_settings_groups_notification_and_privacy_options(tmp_path: Path) -> None:
+    from PySide6.QtCore import QSettings
+
     app = _app()
     win = MainWindow(theme_name="dark")
-    groups = win.findChildren(QGroupBox)
+    win.settings = QSettings(str(tmp_path / "schat.ini"), QSettings.Format.IniFormat)
+    settings_page = win.pages.widget(3)
+    groups = settings_page.findChildren(QGroupBox)
     assert {g.title() for g in groups} == {"Görünüm", "Bildirimler", "Gizlilik"}
-    checkboxes = win.findChildren(QCheckBox)
+    checkboxes = settings_page.findChildren(QCheckBox)
     assert len(checkboxes) == 2
     checkboxes[0].setChecked(False)
     assert win.settings.value("notifications/enabled", type=bool) is False
