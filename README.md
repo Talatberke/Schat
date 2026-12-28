@@ -166,8 +166,8 @@ Hazır paketler GitHub **Releases** bölümündedir:
 | 🐧 Linux (tek dosya) | `Schat-Linux-x86_64` | `chmod +x Schat-Linux-x86_64 && ./Schat-Linux-x86_64` |
 
 Her iki platform için `.sha256` dosyaları indirilen dosyanın bütünlüğünü doğrulamak içindir.
-Windows derlemesi ve dağıtım bilgileri için [`docs/windows-release.md`](docs/windows-release.md),
-diğer platformlar ve kaldırma adımları için [`docs/install-guide.md`](docs/install-guide.md) dosyalarına bakın.
+Kurulum, güncelleme ve kaldırma adımları için [`docs/install-guide.md`](docs/install-guide.md)
+dosyasına bakın.
 
 ## Kullanım
 
@@ -234,7 +234,7 @@ Windows derlemesinde Python 3.12 ve bu dosyalardaki bağımlılıkları kullanı
 │   ├── make_icons.py                     # gerçek .ico / .icns üretimi
 │   └── package_release.py                # SHA-256 yan dosyası ve Windows ZIP paketi
 ├── ⚙️ .github/workflows/                 # build.yml, release.yml
-└── 📚 docs/                              # kurulum, dağıtım ve güvenlik notları
+└── 📚 docs/                              # kurulum, güncelleme ve kaldırma yönergeleri
 ```
 
 ## Yapay Zeka Desteği
